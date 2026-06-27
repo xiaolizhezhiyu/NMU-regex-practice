@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>正则诊断台 · 医学文本正则训练</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#141b24;
+    --panel-2:#1b2531;
+    --line:#26323f;
+    --ink:#d7e0ea;
+    --ink-dim:#8595a6;
+    --ink-faint:#5a6b7d;
+    --mint:#4fd1a5;
+    --mint-dim:#2f8f72;
+    --amber:#e0a64f;
+    --rose:#e06a72;
+    --blue:#5aa9e0;
+    --violet:#9d8ce0;
+    --mono:'SF Mono','JetBrains Mono','Fira Code',ui-monospace,Menlo,Consolas,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:80px;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, rgba(79,209,165,.06), transparent),
+      radial-gradient(900px 500px at 10% 110%, rgba(90,169,224,.05), transparent);
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+
+  /* ---- header ---- */
+  header{padding:48px 0 28px;border-bottom:1px solid var(--line)}
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.22em;
+    color:var(--mint);text-transform:uppercase;margin-bottom:14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--mint-dim)}
+  h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  h1 .accent{color:var(--mint)}
+  .sub{color:var(--ink-dim);font-size:15px;margin-top:12px;max-width:600px}
+  .legend{
+    font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+    margin-top:18px;display:flex;flex-wrap:wrap;gap:18px;
+  }
+  .legend span{display:flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* ---- progress bar ---- */
+  .statusbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(13,17,23,.86);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    padding:12px 0;margin-bottom:8px;
+  }
+  .statusbar .wrap{display:flex;align-items:center;gap:16px;justify-content:space-between}
+  .track{flex:1;height:6px;background:var(--panel-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .track .fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint-dim),var(--mint));transition:width .4s ease;border-radius:99px}
+  .score{font-family:var(--mono);font-size:13px;color:var(--ink-dim);white-space:nowrap}
+  .score b{color:var(--mint);font-weight:700}
+
+  /* ---- filter chips ---- */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 10px}
+  .chip{
+    font-family:var(--mono);font-size:12.5px;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
+    padding:7px 13px;border-radius:99px;cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--mint-dim);color:var(--ink)}
+  .chip.on{background:var(--mint);border-color:var(--mint);color:#06231a;font-weight:600}
+
+  /* ---- card ---- */
+  .card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;margin:18px 0;overflow:hidden;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  .card.solved{border-color:var(--mint-dim);box-shadow:0 0 0 1px rgba(79,209,165,.15)}
+  .card-head{
+    display:flex;align-items:center;gap:12px;
+    padding:16px 20px 0;
+  }
+  .qnum{
+    font-family:var(--mono);font-size:12px;font-weight:700;
+    color:#06231a;background:var(--mint);
+    padding:3px 9px;border-radius:6px;letter-spacing:.04em;
+  }
+  .card.solved .qnum::after{content:" ✓"}
+  .tag{
+    font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px;
+    border:1px solid var(--line);color:var(--ink-dim);letter-spacing:.05em;
+  }
+  .tag.basic{color:var(--blue);border-color:rgba(90,169,224,.35)}
+  .tag.extract{color:var(--mint);border-color:rgba(79,209,165,.35)}
+  .tag.mask{color:var(--amber);border-color:rgba(224,166,79,.35)}
+  .tag.mcq{color:var(--violet);border-color:rgba(157,140,224,.35)}
+  .diff{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.1em}
+
+  .card-body{padding:14px 20px 20px}
+  .prompt{font-size:15.5px;margin-bottom:6px}
+  .prompt code{
+    font-family:var(--mono);background:var(--panel-2);
+    padding:1px 6px;border-radius:5px;color:var(--mint);font-size:13.5px;
+    border:1px solid var(--line);
+  }
+  .hint-task{font-size:13px;color:var(--ink-dim);margin:8px 0 14px}
+
+  /* sample text box */
+  .sample{
+    background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--mint-dim);
+    border-radius:8px;padding:11px 14px;margin:12px 0;
+    font-family:var(--mono);font-size:13px;color:var(--ink);
+    white-space:pre-wrap;word-break:break-all;line-height:1.9;
+  }
+  .sample .lbl{
+    display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.15em;
+    color:var(--ink-faint);text-transform:uppercase;margin-bottom:6px;
+  }
+  mark.hit{background:rgba(79,209,165,.28);color:#caffe9;border-radius:3px;padding:0 1px;box-shadow:inset 0 -1px 0 var(--mint)}
+
+  /* code block for MCQ */
+  pre.code{
+    background:#0a0e13;border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;margin:12px 0;overflow-x:auto;
+    font-family:var(--mono);font-size:13px;line-height:1.75;color:var(--ink);
+  }
+  pre.code .cm{color:var(--ink-faint)}
+  pre.code .fn{color:var(--blue)}
+  pre.code .st{color:var(--amber)}
+  pre.code .re{color:var(--mint)}
+
+  /* input row */
+  .answer-row{display:flex;gap:10px;align-items:stretch;margin-top:6px;flex-wrap:wrap}
+  .re-input{
+    flex:1;min-width:220px;display:flex;align-items:center;
+    background:#0a0e13;border:1.5px solid var(--line);border-radius:9px;
+    padding:0 12px;font-family:var(--mono);transition:border-color .15s;
+  }
+  .re-input:focus-within{border-color:var(--mint-dim)}
+  .re-input.ok{border-color:var(--mint)}
+  .re-input.bad{border-color:var(--rose)}
+  .re-input .slash{color:var(--ink-faint);font-size:15px;user-select:none}
+  .re-input input{
+    flex:1;background:transparent;border:none;outline:none;
+    color:var(--mint);font-family:var(--mono);font-size:15px;padding:13px 6px;
+  }
+  .re-input input::placeholder{color:var(--ink-faint)}
+  .re-input .flags{color:var(--blue);font-size:14px;font-family:var(--mono)}
+
+  button{font-family:var(--sans);cursor:pointer;border:none;border-radius:9px;font-size:14px;transition:.15s}
+  .btn-check{background:var(--mint);color:#06231a;font-weight:700;padding:0 22px}
+  .btn-check:hover{background:#62e0b5}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink-dim);padding:8px 14px;font-size:12.5px}
+  .btn-ghost:hover{border-color:var(--ink-faint);color:var(--ink)}
+  .mini-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+  /* MCQ options */
+  .opts{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .opt{
+    display:flex;align-items:flex-start;gap:11px;
+    background:#0a0e13;border:1.5px solid var(--line);border-radius:9px;
+    padding:12px 14px;cursor:pointer;transition:.13s;font-size:14px;
+  }
+  .opt:hover{border-color:var(--ink-faint)}
+  .opt .key{font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+    border:1px solid var(--line);border-radius:5px;width:22px;height:22px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .opt code{font-family:var(--mono);font-size:13px;color:var(--ink)}
+  .opt.correct{border-color:var(--mint);background:rgba(79,209,165,.08)}
+  .opt.correct .key{background:var(--mint);color:#06231a;border-color:var(--mint)}
+  .opt.wrong{border-color:var(--rose);background:rgba(224,106,114,.08)}
+  .opt.wrong .key{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .opt.locked{cursor:default;opacity:.85}
+
+  /* feedback */
+  .fb{margin-top:14px;border-radius:9px;padding:0 14px;max-height:0;overflow:hidden;
+    transition:max-height .3s ease,padding .3s ease;font-size:13.5px}
+  .fb.show{padding:13px 14px;max-height:600px}
+  .fb.pass{background:rgba(79,209,165,.09);border:1px solid var(--mint-dim)}
+  .fb.fail{background:rgba(224,106,114,.08);border:1px solid rgba(224,106,114,.4)}
+  .fb .fb-title{font-weight:700;font-size:13px;letter-spacing:.04em;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .fb.pass .fb-title{color:var(--mint)}
+  .fb.fail .fb-title{color:var(--rose)}
+  .fb .cases{font-family:var(--mono);font-size:12px;line-height:1.85;margin-top:8px;color:var(--ink-dim)}
+  .fb .cases .c-ok{color:var(--mint)}
+  .fb .cases .c-no{color:var(--rose)}
+  .fb .explain{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--ink-dim);font-size:13px}
+  .fb .explain b{color:var(--ink)}
+  .fb code{font-family:var(--mono);background:#0a0e13;padding:1px 6px;border-radius:4px;color:var(--amber);font-size:12.5px;border:1px solid var(--line)}
+  .reveal{margin-top:10px;font-family:var(--mono);font-size:13px}
+  .reveal .lbl{color:var(--ink-faint);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+  .reveal code{color:var(--mint);background:#0a0e13;padding:3px 9px;border-radius:6px;border:1px solid var(--mint-dim)}
+
+  footer{text-align:center;color:var(--ink-faint);font-size:12px;margin-top:40px;font-family:var(--mono)}
+  .done-banner{
+    display:none;margin:30px 0;padding:24px;border-radius:14px;text-align:center;
+    background:linear-gradient(135deg,rgba(79,209,165,.12),rgba(90,169,224,.08));
+    border:1px solid var(--mint-dim);
+  }
+  .done-banner.show{display:block}
+  .done-banner h2{color:var(--mint);font-size:22px;margin-bottom:6px}
+  .done-banner p{color:var(--ink-dim);font-size:14px}
+
+  @media(max-width:560px){
+    h1{font-size:26px}
+    .btn-check{padding:0 16px}
+    .answer-row{flex-direction:column}
+    .re-input{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="statusbar">
+  <div class="wrap">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="score">已通关 <b id="solved">0</b> / <span id="total">0</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">REGEX DIAGNOSTIC BENCH · 正则诊断台</div>
+    <h1>从病历里<span class="accent">抠数据</span>的正则练习</h1>
+    <p class="sub">题目基于医学文本场景，从简到难。写正则的题：你打答案，下面实时拿样例验证对错；选择题：点选项立即判分。卡住就点「提示」或「看答案」。</p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--blue)"></i>基础字符/量词</span>
+      <span><i class="dot" style="background:var(--mint)"></i>提取</span>
+      <span><i class="dot" style="background:var(--amber)"></i>脱敏</span>
+      <span><i class="dot" style="background:var(--violet)"></i>选择题</span>
+    </div>
+  </header>
+
+  <div class="filters" id="filters">
+    <div class="chip on" data-f="all">全部</div>
+    <div class="chip" data-f="basic">基础字符/量词</div>
+    <div class="chip" data-f="extract">提取</div>
+    <div class="chip" data-f="mask">脱敏</div>
+    <div class="chip" data-f="mcq">选择题</div>
+    <div class="chip" data-f="unsolved">只看未通关</div>
+  </div>
+
+  <div id="quizzes"></div>
+
+  <div class="done-banner" id="doneBanner">
+    <h2>全部通关 🎉</h2>
+    <p>正则诊断台已清空。刷新页面可重新挑战，或用筛选只刷某个类型。</p>
+  </div>
+
+  <footer>RegExp 引擎实时判分 · 数据仅存于本次会话 · 刷新即重置</footer>
+</div>
+
+<script>
+/* =========================================================================
+   题库。两类题：
+   - type 'write'：写正则。用 tests 数组验证（每条 {text, want}）。
+       want 可以是：
+         {find:[...]}      → 期望 new RegExp(pat,'g') 的 match 列表等于该数组
+         {groups:[...]}    → 期望 第一处 match 的捕获组 == 该数组
+         {sub:'结果串', repl:'\\1****\\2'} → 期望 text.replace(re, repl) == 结果串
+   - type 'mcq'：选择题。options + answer(下标) + explain。
+   ========================================================================= */
+const QUIZZES = [
+/* ============================================================
+   一、基础字符 / 量词  (basic) × 20
+   ============================================================ */
+{cat:'basic',diff:'入门',prompt:'匹配文本里<b>所有数字串</b>（连续数字算一个）。',task:'一个数字 \\d，"1次或多次" 用 +。',
+ tests:[{text:'BP 146/92 HR 88',want:{find:['146','92','88']}},{text:'体温36.8',want:{find:['36','8']}}],
+ answer:'\\d+',explain:'<b>\\d</b>=一个数字，<b>+</b>=1次或多次。36.8 被小数点切成 36 和 8，因为 \\d 不含小数点。'},
+
+{cat:'basic',diff:'入门',prompt:'匹配<b>所有汉字串</b>（连续汉字算一个）。',task:'一个汉字是 [\\u4e00-\\u9fa5]。',
+ tests:[{text:'患者张三BP146高血压',want:{find:['患者张三','高血压']}},{text:'阿司匹林100mg',want:{find:['阿司匹林']}}],
+ answer:'[\\u4e00-\\u9fa5]+',explain:'<b>[\\u4e00-\\u9fa5]</b>=一个汉字，加 + 匹配连续汉字。中文提取最核心写法。'},
+
+{cat:'basic',diff:'入门',prompt:'匹配<b>所有字母</b>（连续字母算一个，如 BP、HR、mmHg）。',task:'字母可以用 [a-zA-Z]。',
+ tests:[{text:'BP146 HR88 mmHg',want:{find:['BP','HR','mmHg']}},{text:'LVEF55%',want:{find:['LVEF']}}],
+ answer:'[a-zA-Z]+',explain:'<b>[a-zA-Z]</b>=一个大小写字母，+ 取连续字母段。'},
+
+{cat:'basic',diff:'入门',prompt:'匹配性别：只匹配单个 <code>男</code> 或 <code>女</code>。',task:'字符集 [男女] 表示"其中任一个"。',
+ tests:[{text:'性别男',want:{find:['男']}},{text:'患者女58岁',want:{find:['女']}}],
+ answer:'[男女]',explain:'<b>[男女]</b>=方括号里任选一个字符。匹配到"男"或"女"其中一个。'},
+
+{cat:'basic',diff:'初级',prompt:'匹配<b>恰好 11 位</b>的数字串（手机号长度）。',task:'恰好 n 次用 {n}。',
+ tests:[{text:'13812345678',want:{find:['13812345678']}},{text:'1380000',want:{find:[]}}],
+ answer:'\\d{11}',explain:'<b>{11}</b>=恰好11次。1380000 只有7位，匹配不到，findall 返回 []。'},
+
+{cat:'basic',diff:'初级',prompt:'匹配血压值这种 <b>2到3位</b> 的数字（如 92、146）。',task:'n到m次用 {n,m}。',
+ tests:[{text:'146和92',want:{find:['146','92']}},{text:'9毫米',want:{find:[]}}],
+ answer:'\\d{2,3}',explain:'<b>{2,3}</b>=2到3次。单个数字 9 不够2位，匹配不到。'},
+
+{cat:'basic',diff:'初级',prompt:'体温有时整数有时带小数：匹配 <code>36</code> 和 <code>36.8</code> 两种。',task:'小数部分"可有可无"，用 (?:\\.\\d+)? 包住小数点和小数。',
+ tests:[{text:'体温36.8℃',want:{find:['36.8']}},{text:'体温36℃',want:{find:['36']}}],
+ answer:'\\d+(?:\\.\\d+)?',explain:'<b>(?:\\.\\d+)?</b> 整个小数部分加 ? 变成可有可无。(?:...) 是非捕获组，只分组不单独抠出。'},
+
+{cat:'basic',diff:'初级',prompt:'日期"日"字可写可不写：匹配 <code>2024年5月1日</code> 和 <code>2024年5月1</code>。',task:'"日"用 日? 表示0次或1次。',
+ tests:[{text:'入院2024年5月1日',want:{find:['2024年5月1日']}},{text:'入院2024年5月1',want:{find:['2024年5月1']}}],
+ answer:'\\d{4}年\\d{1,2}月\\d{1,2}日?',explain:'<b>?</b> 让前面的"日"可有可无。{1,2} 匹配1到2位的月和日。'},
+
+{cat:'basic',diff:'初级',prompt:'匹配<b>非数字</b>字符串（把数字之外的连续内容抠出来）。',task:'否定字符集 [^0-9]，^ 在方括号里=取反。',
+ tests:[{text:'BP146',want:{find:['BP']}},{text:'压90升',want:{find:['压','升']}}],
+ answer:'[^0-9]+',explain:'<b>[^0-9]</b> 里的 ^ 表示"非"，即匹配除数字外的字符。90 把"压"和"升"隔开成两段。'},
+
+{cat:'basic',diff:'中级',prompt:'<b>贪婪陷阱：</b>从 <code>患者张三，男，58岁。</code> 只匹配到第一个逗号 → <code>患者张三，</code>。',task:'.+ 默认贪婪会吃过头，加 ? 变非贪婪。',
+ tests:[{text:'患者张三，男，58岁。',want:{find:['患者张三，']}},{text:'患者李四，女。',want:{find:['患者李四，']}}],
+ answer:'患者.+?，',explain:'<code>.+</code> 贪婪吃到最后一个逗号；<code>.+?</code> 非贪婪见第一个逗号就停。高频考点。'},
+
+{cat:'basic',diff:'中级',prompt:'用 <code>.*</code>（贪婪）从 <code>姓名：张三 年龄：58</code> 匹配从"姓名："到最后 → 整段。',task:'贪婪 .* 尽量长。',
+ tests:[{text:'姓名：张三 年龄：58',want:{find:['姓名：张三 年龄：58']}}],
+ answer:'姓名：.*',explain:'<b>.*</b> 贪婪，从"姓名："一路吃到行尾。对比上一题体会贪婪 vs 非贪婪。'},
+
+{cat:'basic',diff:'中级',prompt:'匹配 <b>0个或多个</b>空白后接"℃"——即匹配 <code>℃</code> 和 <code> ℃</code>（前面空格可有可无）。',task:'\\s 空白，* 0次或多次。',
+ tests:[{text:'36.8 ℃',want:{find:[' ℃']}},{text:'36℃',want:{find:['℃']}}],
+ answer:'\\s*℃',explain:'<b>\\s*</b>=0个或多个空白。所以"℃"前有没有空格都能匹配。'},
+
+{cat:'basic',diff:'中级',prompt:'匹配"字母/数字/下划线"连续段（\\w+），如 <code>HR_88</code>。',task:'\\w = 字母数字下划线。',
+ tests:[{text:'HR_88 次',want:{find:['HR_88']}},{text:'a1_b2 c3',want:{find:['a1_b2','c3']}}],
+ answer:'\\w+',explain:'<b>\\w</b>=字母/数字/下划线。空格不算 \\w，所以被空格隔开成多段。（注意 Python 默认 \\w 还匹配汉字，JS 不匹配，本台按 JS 引擎判分。）'},
+
+{cat:'basic',diff:'中级',prompt:'匹配 <b>至少 4 位</b> 的数字串（如年份、长编号）。',task:'至少n次用 {n,}。',
+ tests:[{text:'2024年第123号',want:{find:['2024']}},{text:'编号20240315',want:{find:['20240315']}}],
+ answer:'\\d{4,}',explain:'<b>{4,}</b>=至少4次，上不封顶。123 只有3位被排除。'},
+
+{cat:'basic',diff:'进阶',prompt:'<b>单词边界：</b>用 <code>\\b\\d{2,3}\\b</code> 只匹配被空格/标点隔开的<b>独立</b>2-3位数字 → <code>BP 146 92，7</code> 得 ["146","92"]（7只有1位被排除）。',task:'\\b 单词边界，两侧要是边界。',
+ tests:[{text:'BP 146 92',want:{find:['146','92']}},{text:'值 30，无',want:{find:['30']}}],
+ answer:'\\b\\d{2,3}\\b',explain:'<b>\\b</b>=单词边界（数字与非数字的交界）。要求2-3位数字两侧都是边界，独立数字才命中；嵌在长数字或字母中间的不算。'},
+
+{cat:'basic',diff:'进阶',prompt:'匹配"百分数"，如 <code>55%</code>、<code>7%</code>：1到3位数字紧跟百分号。',task:'\\d{1,3} 后接 %。',
+ tests:[{text:'LVEF55%降至7%',want:{find:['55%','7%']}}],
+ answer:'\\d{1,3}%',explain:'<b>%</b> 是普通字符直接写。\\d{1,3} 匹配1到3位再接 %。'},
+
+{cat:'basic',diff:'进阶',prompt:'匹配负数或正数：可选的负号 + 数字，如 <code>-3</code>、<code>5</code>。',task:'负号可有可无用 -?。',
+ tests:[{text:'差值-3和5',want:{find:['-3','5']}},{text:'温差-12度',want:{find:['-12']}}],
+ answer:'-?\\d+',explain:'<b>-?</b>=负号0次或1次。匹配带负号或不带负号的整数。'},
+
+{cat:'basic',diff:'进阶',prompt:'匹配以 <code>BP</code> 开头的<b>行首</b>内容（多行）。对每行行首是 BP 的整行匹配。',task:'^ 行首，配 m 多行模式（本台默认加了 g，验证按多行处理可用 ^... 但需注意）。这里只需 ^BP.* 即可（单行文本测试）。',
+ tests:[{text:'BP 146/92',want:{find:['BP 146/92']}},{text:'查BP',want:{find:[]}}],
+ answer:'^BP.*',explain:'<b>^</b>=行首。"查BP"里 BP 不在行首，匹配不到。.* 取后续内容。'},
+
+{cat:'basic',diff:'进阶',prompt:'匹配以数字结尾的串：字母后紧跟数字到<b>行尾</b>，如 <code>HR88</code>。',task:'$ 表示行尾。',
+ tests:[{text:'HR88',want:{find:['HR88']}},{text:'HR88次',want:{find:[]}}],
+ answer:'[A-Z]+\\d+$',explain:'<b>$</b>=行尾。"HR88次"结尾是"次"不是数字，匹配失败。'},
+
+{cat:'basic',diff:'挑战',prompt:'匹配 <b>整数或小数</b> 并兼容前导正负号：如 <code>-36.8</code>、<code>146</code>、<code>+5.0</code>。',task:'综合：[-+]? 符号可选，\\d+ 整数部分，(?:\\.\\d+)? 小数可选。',
+ tests:[{text:'值-36.8和146',want:{find:['-36.8','146']}},{text:'+5.0',want:{find:['+5.0']}}],
+ answer:'[-+]?\\d+(?:\\.\\d+)?',explain:'综合量词题：<b>[-+]?</b> 符号可选、<b>\\d+</b> 整数、<b>(?:\\.\\d+)?</b> 小数部分可选。'},
+
+/* ============================================================
+   二、提取  (extract) × 20
+   ============================================================ */
+{cat:'extract',diff:'初级',prompt:'从 <code>BP 146/92</code> 用<b>两个捕获组</b>抠出收缩压、舒张压。',task:'(\\d+)/(\\d+)，验证看第一处匹配的捕获组。',
+ tests:[{text:'BP 146/92',want:{groups:['146','92']}},{text:'血压130/80',want:{groups:['130','80']}}],
+ answer:'(\\d+)/(\\d+)',explain:'括号 () 是捕获组，第1组=收缩压、第2组=舒张压。配合 search().group(1)/group(2) 取值。'},
+
+{cat:'extract',diff:'初级',prompt:'从 <code>姓名：张三</code> 抠出姓名 <code>张三</code>（2-3个汉字）。',task:'姓名[：:] 后跟 ([\\u4e00-\\u9fa5]{2,3})。',
+ tests:[{text:'姓名：张三',want:{groups:['张三']}},{text:'姓名:王二麻',want:{groups:['王二麻']}}],
+ answer:'姓名[：:]([\\u4e00-\\u9fa5]{2,3})',explain:'<b>[：:]</b> 兼容中英文冒号。捕获组只抓2-3个汉字的名字。'},
+
+{cat:'extract',diff:'初级',prompt:'从 <code>HR 88 次/分</code> 抠出心率数字 <code>88</code>。',task:'HR\\s*(\\d+)，\\s* 容忍空格。',
+ tests:[{text:'HR 88 次/分',want:{groups:['88']}},{text:'HR72次',want:{groups:['72']}}],
+ answer:'HR\\s*(\\d+)',explain:'HR 后用 \\s* 容忍空格，捕获组抓数字。'},
+
+{cat:'extract',diff:'初级',prompt:'从 <code>年龄：58岁</code> 抠出年龄数字 <code>58</code>。',task:'年龄[：:](\\d+)。',
+ tests:[{text:'年龄：58岁',want:{groups:['58']}},{text:'年龄:7岁',want:{groups:['7']}}],
+ answer:'年龄[：:](\\d+)',explain:'标签 + 冒号 + 捕获数字，提取结构化数值的标准套路。'},
+
+{cat:'extract',diff:'中级',prompt:'血压数字两侧可能有空格 <code>146 / 92</code>。改进让它容忍空格仍抠出两个数。',task:'(\\d+)\\s*/\\s*(\\d+)。',
+ tests:[{text:'BP 146 / 92',want:{groups:['146','92']}},{text:'130/80',want:{groups:['130','80']}}],
+ answer:'(\\d+)\\s*/\\s*(\\d+)',explain:'斜杠两边各放 \\s*，有无空格都能匹配。'},
+
+{cat:'extract',diff:'中级',prompt:'从 <code>阿司匹林100mg</code> 抠出<b>药名/剂量/单位</b>三样。',task:'([\\u4e00-\\u9fa5]+)(\\d+)(mg|g|ml)。',
+ tests:[{text:'阿司匹林100mg',want:{groups:['阿司匹林','100','mg']}},{text:'氯化钠9g',want:{groups:['氯化钠','9','g']}}],
+ answer:'([\\u4e00-\\u9fa5]+)(\\d+)(mg|g|ml)',explain:'三个捕获组对应三样。(mg|g|ml) 的 | 是"或"，单位取其一。'},
+
+{cat:'extract',diff:'中级',prompt:'药名和剂量间可能有空格，剂量可能是小数：抠 <code>阿托伐他汀 20.0 mg</code> 的三样。',task:'汉字+ \\s* 数字(可小数) \\s* 单位。',
+ tests:[{text:'阿托伐他汀 20.0 mg',want:{groups:['阿托伐他汀','20.0','mg']}},{text:'呋塞米20mg',want:{groups:['呋塞米','20','mg']}}],
+ answer:'([\\u4e00-\\u9fa5]+)\\s*(\\d+(?:\\.\\d+)?)\\s*(mg|g|ml)',explain:'数值用 \\d+(?:\\.\\d+)? 兼容整数小数，前后 \\s* 容忍空格。'},
+
+{cat:'extract',diff:'中级',prompt:'从 <code>就诊医院：南京市第一医院</code> 抠出医院名（2-10汉字）。',task:'就诊医院[：:]([\\u4e00-\\u9fa5]{2,10})。',
+ tests:[{text:'就诊医院：南京市第一医院',want:{groups:['南京市第一医院']}},{text:'就诊医院:市医院',want:{groups:['市医院']}}],
+ answer:'就诊医院[：:]([\\u4e00-\\u9fa5]{2,10})',explain:'限定2-10个汉字，避免把后面无关内容也吃进来。'},
+
+{cat:'extract',diff:'中级',prompt:'从 <code>LVEF 55%</code> 抠出射血分数数字 <code>55</code>（不要 %）。',task:'LVEF\\s*(\\d+)% ，把数字放捕获组、% 在组外。',
+ tests:[{text:'LVEF 55%',want:{groups:['55']}},{text:'LVEF60%',want:{groups:['60']}}],
+ answer:'LVEF\\s*(\\d+)%',explain:'% 写在捕获组外面，只抓数字。group(1) 即得 55。'},
+
+{cat:'extract',diff:'进阶',prompt:'<b>断言：</b>只取数字、不要单位 mg：<code>100mg、10mg</code> → ["100","10"]。',task:'\\d+(?=mg) 正向先行断言。',
+ tests:[{text:'阿司匹林100mg，硝苯地平10mg',want:{find:['100','10']}},{text:'5mg',want:{find:['5']}}],
+ answer:'\\d+(?=mg)',explain:'<b>(?=mg)</b> 要求数字后面是 mg 才认，但 mg 不计入结果。所以拿到纯数字。'},
+
+{cat:'extract',diff:'进阶',prompt:'<b>后行断言：</b>只取"￥后面的金额数字"：<code>￥128</code> → ["128"]，不要￥。',task:'(?<=￥)\\d+ 正向后行断言。',
+ tests:[{text:'费用￥128元',want:{find:['128']}},{text:'￥9和20',want:{find:['9']}}],
+ answer:'(?<=￥)\\d+',explain:'<b>(?<=￥)</b> 要求数字前面是￥，但￥不计入结果。"20"前面没￥所以不取。'},
+
+{cat:'extract',diff:'进阶',prompt:'从 <code>诊断：冠心病，心绞痛。既往史无</code> 抠出诊断内容到句号前。',task:'诊断[：:]([^。]+)，[^。] 表示非句号。',
+ tests:[{text:'诊断：冠心病，心绞痛。既往史无',want:{groups:['冠心病，心绞痛']}},{text:'诊断：高血压3级。',want:{groups:['高血压3级']}}],
+ answer:'诊断[：:]([^。]+)',explain:'<b>[^。]+</b>=一直吃直到句号停。专抠"标签：后整段内容"。'},
+
+{cat:'extract',diff:'进阶',prompt:'抠"主诉：…"到<b>换行</b>前的内容（用 [^\\n] 处理）。文本里用真实换行。',task:'主诉[：:]([^\\n]+)。',
+ tests:[{text:'主诉：胸闷3天\n现病史：',want:{groups:['胸闷3天']}},{text:'主诉：咳嗽',want:{groups:['咳嗽']}}],
+ answer:'主诉[：:]([^\\n]+)',explain:'<b>[^\\n]+</b>=吃到换行为止。和 [^。]+ 同理，换成换行做边界。'},
+
+{cat:'extract',diff:'进阶',prompt:'<b>命名捕获组：</b>用 (?P… 在 JS 里写法是 (?&lt;name&gt;…)）。这里请用普通两组抠 <code>146/92</code>，验证捕获组顺序。',task:'(\\d+)/(\\d+) 即可（命名组概念了解即可，验证用普通组）。',
+ tests:[{text:'146/92',want:{groups:['146','92']}}],
+ answer:'(\\d+)/(\\d+)',explain:'Python 里命名组写 (?P&lt;sbp&gt;\\d+)，JS 写 (?&lt;sbp&gt;\\d+)，可用名字取值。本题验证用普通组。'},
+
+{cat:'extract',diff:'进阶',prompt:'抠身份证号（17位数字+1位数字或X）整串。',task:'\\d{17}[\\dXx]。',
+ tests:[{text:'身份证320123199001011234',want:{find:['320123199001011234']}},{text:'11010119900307123X',want:{find:['11010119900307123X']}}],
+ answer:'\\d{17}[\\dXx]',explain:'前17位 \\d{17}，末位 [\\dXx] 兼容数字或大小写 X。'},
+
+{cat:'extract',diff:'挑战',prompt:'同时抠出"指标名+数值"：<code>血糖6.5</code>、<code>血压146</code> → 各自(名,值)。',task:'([\\u4e00-\\u9fa5]+)(\\d+(?:\\.\\d+)?) 两组。',
+ tests:[{text:'血糖6.5',want:{groups:['血糖','6.5']}},{text:'血压146',want:{groups:['血压','146']}}],
+ answer:'([\\u4e00-\\u9fa5]+)(\\d+(?:\\.\\d+)?)',explain:'第1组汉字指标名，第2组数值(兼容小数)。通用的"名+值"抽取。'},
+
+{cat:'extract',diff:'挑战',prompt:'抠"日期"并分组出年/月/日三个数：<code>2024年5月1日</code> → ("2024","5","1")。',task:'(\\d{4})年(\\d{1,2})月(\\d{1,2})日 三组。',
+ tests:[{text:'2024年5月1日',want:{groups:['2024','5','1']}},{text:'2023年12月31日',want:{groups:['2023','12','31']}}],
+ answer:'(\\d{4})年(\\d{1,2})月(\\d{1,2})日',explain:'三个捕获组分别抓年、月、日。'},
+
+{cat:'extract',diff:'挑战',prompt:'抠"括号里的内容"：<code>（极高危）</code> → 极高危（中文括号）。',task:'用 （([^）]+)） ，[^）] 非右括号。',
+ tests:[{text:'分层（极高危）',want:{groups:['极高危']}},{text:'（高危）患者',want:{groups:['高危']}}],
+ answer:'（([^）]+)）',explain:'中文括号直接写，里面 [^）]+ 抓到右括号前的全部内容。'},
+
+{cat:'extract',diff:'挑战',prompt:'抠所有"X级"分级：<code>高血压3级</code>、<code>心功能2级</code> → ["3级","2级"]。',task:'\\d级 即可（无捕获组用 find）。',
+ tests:[{text:'高血压3级，心功能2级',want:{find:['3级','2级']}},{text:'4级',want:{find:['4级']}}],
+ answer:'\\d级',explain:'无捕获组时 findall 返回完整匹配的列表 ["3级","2级"]。'},
+
+{cat:'extract',diff:'挑战',prompt:'综合：抠"BP后的收缩/舒张压"，要求兼容 <code>BP:146/92</code> 和 <code>BP 146 / 92</code>。',task:'BP[：: ]*\\s*(\\d+)\\s*/\\s*(\\d+)。',
+ tests:[{text:'BP:146/92',want:{groups:['146','92']}},{text:'BP 146 / 92',want:{groups:['146','92']}}],
+ answer:'BP[：: ]*(\\d+)\\s*/\\s*(\\d+)',explain:'BP 后允许冒号或空格 [：: ]*，再两组数字夹 \\s*/\\s*。综合容错抽取。'},
+
+/* ============================================================
+   三、脱敏  (mask) × 20
+   ============================================================ */
+{cat:'mask',diff:'初级',prompt:'把手机号整个换成 <code>****</code>。写匹配手机号的 pattern（替换串固定 ****）。',task:'1[3-9]\\d{9}。',sub:{repl:'****'},
+ tests:[{text:'联系13812345678',want:{sub:'联系****',repl:'****'}},{text:'手机13987654321备用',want:{sub:'手机****备用',repl:'****'}}],
+ answer:'1[3-9]\\d{9}',explain:'1[3-9] 前两位，\\d{9} 后九位。re.sub(pattern,"****",text) 整体替换。'},
+
+{cat:'mask',diff:'初级',prompt:'把身份证号整个换成 <code>***</code>。写匹配 pattern。',task:'\\d{17}[\\dXx]。',sub:{repl:'***'},
+ tests:[{text:'身份证320123199001011234号',want:{sub:'身份证***号',repl:'***'}},{text:'11010119900307123X',want:{sub:'***',repl:'***'}}],
+ answer:'\\d{17}[\\dXx]',explain:'匹配18位身份证（末位可X），整体替换成 ***。'},
+
+{cat:'mask',diff:'初级',prompt:'把"姓名：张三"中的整个姓名换成 <code>***</code>（保留"姓名："前缀）。',task:'用捕获组保留前缀：(姓名[：:])[\\u4e00-\\u9fa5]{2,3}，替换串 \\1***。',sub:{repl:'$1***',show:'\\1***'},
+ tests:[{text:'姓名：张三',want:{sub:'姓名：***',repl:'$1***'}},{text:'姓名:王二麻',want:{sub:'姓名:***',repl:'$1***'}}],
+ answer:'(姓名[：:])[\\u4e00-\\u9fa5]{2,3}',explain:'第1组保留"姓名："，名字部分不加括号被替换。替换串 \\1*** 填回前缀加打码。'},
+
+{cat:'mask',diff:'初级',prompt:'把所有<b>纯数字串</b>替换成 <code>#</code>（最简单的数字打码）。',task:'\\d+，替换串 #。',sub:{repl:'#'},
+ tests:[{text:'BP146/92',want:{sub:'BP#/#',repl:'#'}},{text:'HR88',want:{sub:'HR#',repl:'#'}}],
+ answer:'\\d+',explain:'每段连续数字替换成一个 #。146 和 92 各成一段。'},
+
+{cat:'mask',diff:'中级',prompt:'<b>捕获组回填：</b>手机号保留前3后4：<code>13812345678 → 138****5678</code>。写 pattern（替换串 <code>\\1****\\2</code>）。',task:'(1[3-9]\\d)\\d{4}(\\d{4})。',sub:{repl:'$1****$2',show:'\\1****\\2'},
+ tests:[{text:'电话13812345678',want:{sub:'电话138****5678',repl:'$1****$2'}},{text:'13987654321',want:{sub:'139****4321',repl:'$1****$2'}}],
+ answer:'(1[3-9]\\d)\\d{4}(\\d{4})',explain:'第1组前3位、中间4位不加括号被打码、第2组后4位。替换串 \\1****\\2 = 头+星+尾。脱敏核心技巧。'},
+
+{cat:'mask',diff:'中级',prompt:'身份证保留前6后4：<code>...→320123********1234</code>。写 pattern（替换串 <code>\\1********\\2</code>）。',task:'(\\d{6})\\d{8}(\\d{3}[\\dXx])。',sub:{repl:'$1********$2',show:'\\1********\\2'},
+ tests:[{text:'身份证320123199001011234',want:{sub:'身份证320123********1234',repl:'$1********$2'}},{text:'11010119900307123X',want:{sub:'110101********123X',repl:'$1********$2'}}],
+ answer:'(\\d{6})\\d{8}(\\d{3}[\\dXx])',explain:'前6组、中8打码、后4组(末位兼容X)。替换串填回头尾。'},
+
+{cat:'mask',diff:'中级',prompt:'姓名保留姓、名字打 <code>*</code>：<code>姓名：张三丰 → 姓名：张*</code>。',task:'(姓名[：:])([\\u4e00-\\u9fa5])[\\u4e00-\\u9fa5]{1,2}，替换 \\1\\2*。',sub:{repl:'$1$2*',show:'\\1\\2*'},
+ tests:[{text:'姓名：张三丰',want:{sub:'姓名：张*',repl:'$1$2*'}},{text:'姓名:王二',want:{sub:'姓名:王*',repl:'$1$2*'}}],
+ answer:'(姓名[：:])([\\u4e00-\\u9fa5])[\\u4e00-\\u9fa5]{1,2}',explain:'第1组前缀、第2组姓氏保留，剩下1-2字名被替换为单个 *。'},
+
+{cat:'mask',diff:'中级',prompt:'日期泛化只留年份：<code>2024-03-15 → 2024年**月**日</code>。',task:'(\\d{4})[-/年]\\d{1,2}[-/月]\\d{1,2}日? ，替换 \\1年**月**日。',sub:{repl:'$1年**月**日',show:'\\1年**月**日'},
+ tests:[{text:'入院2024-03-15',want:{sub:'入院2024年**月**日',repl:'$1年**月**日'}},{text:'2023年12月31日',want:{sub:'2023年**月**日',repl:'$1年**月**日'}}],
+ answer:'(\\d{4})[-/年]\\d{1,2}[-/月]\\d{1,2}日?',explain:'只捕获年份，月日整体被替换为占位，保护具体就诊日期。'},
+
+{cat:'mask',diff:'中级',prompt:'医院名替换成 <code>【医院】</code>：<code>就诊医院：南京市第一医院 → 就诊医院：【医院】</code>。',task:'(就诊医院[：:])[\\u4e00-\\u9fa5]{2,10}，替换 \\1【医院】。',sub:{repl:'$1【医院】',show:'\\1【医院】'},
+ tests:[{text:'就诊医院：南京市第一医院',want:{sub:'就诊医院：【医院】',repl:'$1【医院】'}},{text:'就诊医院:市医院',want:{sub:'就诊医院:【医院】',repl:'$1【医院】'}}],
+ answer:'(就诊医院[：:])[\\u4e00-\\u9fa5]{2,10}',explain:'保留前缀，医院名换成统一占位【医院】。'},
+
+{cat:'mask',diff:'进阶',prompt:'邮箱脱敏：保留首字母和@后域名 <code>abc@qq.com → a***@qq.com</code>。',task:'(\\w)\\w+(@\\w+\\.\\w+)，替换 \\1***\\2。',sub:{repl:'$1***$2',show:'\\1***\\2'},
+ tests:[{text:'邮箱abc@qq.com',want:{sub:'邮箱a***@qq.com',repl:'$1***$2'}},{text:'zhang@163.com',want:{sub:'z***@163.com',repl:'$1***$2'}}],
+ answer:'(\\w)\\w+(@\\w+\\.\\w+)',explain:'第1组首字母、中间用户名被打码、第2组 @域名 保留。'},
+
+{cat:'mask',diff:'进阶',prompt:'银行卡保留后4位：<code>6222021234567890 → ************7890</code>（12星+后4）。',task:'\\d{12}(\\d{4})，替换 ************\\2 … 注意只有一个组，用 \\1。',sub:{repl:'************$1',show:'************\\1'},
+ tests:[{text:'卡号6222021234567890',want:{sub:'卡号************7890',repl:'************$1'}},{text:'6228480000000001',want:{sub:'************0001',repl:'************$1'}}],
+ answer:'\\d{12}(\\d{4})',explain:'前12位不加括号被星号替换，唯一捕获组是后4位，用 \\1 填回。'},
+
+{cat:'mask',diff:'进阶',prompt:'把多个空白压成一个空格（清洗常用）：<code>"a   b\\t c" → "a b c"</code>。',task:'\\s+ 替换成单个空格。',sub:{repl:' '},
+ tests:[{text:'a   b\t c',want:{sub:'a b c',repl:' '}},{text:'x\t\ty',want:{sub:'x y',repl:' '}}],
+ answer:'\\s+',explain:'\\s+ 匹配连续空白(空格/Tab/换行)，统一替换成一个空格。'},
+
+{cat:'mask',diff:'进阶',prompt:'把中文标点统一替换成空格：<code>"胸闷，气短。" → "胸闷 气短 "</code>。',task:'[，。；：] 替换成空格。',sub:{repl:' '},
+ tests:[{text:'胸闷，气短。',want:{sub:'胸闷 气短 ',repl:' '}},{text:'A；B：C',want:{sub:'A B C',repl:' '}}],
+ answer:'[，。；：]',explain:'字符集列出要替换的中文标点，统一换成空格，便于后续分词。'},
+
+{cat:'mask',diff:'进阶',prompt:'保留邮编后两位以外打码？简化：把6位邮编保留前2 <code>210029 → 21****</code>。',task:'(\\d{2})\\d{4}，替换 \\1****。',sub:{repl:'$1****',show:'\\1****'},
+ tests:[{text:'邮编210029',want:{sub:'邮编21****',repl:'$1****'}},{text:'100000',want:{sub:'10****',repl:'$1****'}}],
+ answer:'(\\d{2})\\d{4}',explain:'前2位捕获保留，后4位被替换。注意会匹配任意6位数字串，真实场景需加边界。'},
+
+{cat:'mask',diff:'挑战',prompt:'把"年龄"具体值泛化成区间标记：<code>58岁 → **岁</code>（保留"岁"字）。',task:'\\d+(?=岁)，替换 **。',sub:{repl:'**'},
+ tests:[{text:'年龄58岁',want:{sub:'年龄**岁',repl:'**'}},{text:'7岁患儿',want:{sub:'**岁患儿',repl:'**'}}],
+ answer:'\\d+(?=岁)',explain:'用断言 (?=岁) 只替换"岁"前的数字，"岁"字本身保留。'},
+
+{cat:'mask',diff:'挑战',prompt:'把"床号"打码但保留科室：<code>心内科3床12号 → 心内科3床**号</code>（只码"号"前数字）。',task:'(?<=床)\\d+ 不行因为有"3床"…改用 \\d+(?=号)。',sub:{repl:'**'},
+ tests:[{text:'心内科3床12号',want:{sub:'心内科3床**号',repl:'**'}},{text:'5号',want:{sub:'**号',repl:'**'}}],
+ answer:'\\d+(?=号)',explain:'断言 (?=号) 只命中"号"前的数字 12，不动"床"前的 3。精准打码。'},
+
+{cat:'mask',diff:'挑战',prompt:'电话<b>区号-号码</b>格式保留区号：<code>025-83271234 → 025-****</code>。',task:'(\\d{3,4}-)\\d{7,8}，替换 \\1****。',sub:{repl:'$1****',show:'\\1****'},
+ tests:[{text:'电话025-83271234',want:{sub:'电话025-****',repl:'$1****'}},{text:'0512-12345678',want:{sub:'0512-****',repl:'$1****'}}],
+ answer:'(\\d{3,4}-)\\d{7,8}',explain:'第1组区号带横杠保留，后面7-8位号码被打码。'},
+
+{cat:'mask',diff:'挑战',prompt:'同时打码"姓名后2字 + 手机后4"不现实，这里：把姓名"张某"这类<code>姓+某</code>替换成 <code>**</code>。',task:'[\\u4e00-\\u9fa5]某 ，替换 **。',sub:{repl:'**'},
+ tests:[{text:'张某入院',want:{sub:'**入院',repl:'**'}},{text:'李某和王某',want:{sub:'**和**',repl:'**'}}],
+ answer:'[\\u4e00-\\u9fa5]某',explain:'匹配"一个汉字+某"，整体替换为 **。处理化名格式。'},
+
+{cat:'mask',diff:'挑战',prompt:'综合脱敏：把"患者姓名：李哲宇"（2-4字名）替换成 <code>患者姓名：***</code>。',task:'(患者姓名[：:])[\\u4e00-\\u9fa5]{2,4}，替换 \\1***。',sub:{repl:'$1***',show:'\\1***'},
+ tests:[{text:'患者姓名：李哲宇',want:{sub:'患者姓名：***',repl:'$1***'}},{text:'患者姓名:欧阳娜娜',want:{sub:'患者姓名:***',repl:'$1***'}}],
+ answer:'(患者姓名[：:])[\\u4e00-\\u9fa5]{2,4}',explain:'前缀捕获保留，2-4字名被替换为 ***，兼容复姓长名。'},
+
+{cat:'mask',diff:'挑战',prompt:'综合多规则：先把手机号保留前3后4。<code>13812345678 → 138****5678</code>，且同一文本中身份证(18位)整体换 ***。本题只需写<b>手机号保留前3后4</b>的 pattern（替换串 <code>\\1****\\2</code>）。',task:'(\\d{3})\\d{4}(\\d{4}) 通用三段式。',sub:{repl:'$1****$2',show:'\\1****\\2'},
+ tests:[{text:'手机13812345678',want:{sub:'手机138****5678',repl:'$1****$2'}},{text:'18900001111',want:{sub:'189****1111',repl:'$1****$2'}}],
+ answer:'(\\d{3})\\d{4}(\\d{4})',explain:'通用"前3-中4-后4"三段式：第1组前3、中间4位打码、第2组后4。比限定 1[3-9] 更宽松，能匹配任意11位三段结构。'},
+
+/* ============================================================
+   四、选择题  (mcq) × 20  —— 看代码选结果/返回值
+   ============================================================ */
+{cat:'mcq',diff:'初级',prompt:'<code>re.findall(r"\\d+", "BP 146/92")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"\\d+"</span>, <span class="st">"BP 146/92"</span>)`,
+ options:['["146", "92"]','[("146", "92")]','"146/92"','["1","4","6","9","2"]'],answer:0,
+ explain:'findall 返回<b>列表</b>。无捕获组时是完整匹配串，\\d+ 把连续数字当一组 → ["146","92"]。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>re.findall(r"(\\d+)/(\\d+)", "146/92")</code> 返回？（捕获组陷阱）',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"(\\d+)/(\\d+)"</span>, <span class="st">"146/92"</span>)`,
+ options:['["146/92"]','["146", "92"]','[("146", "92")]','("146", "92")'],answer:2,
+ explain:'findall 有捕获组就返回<b>元组列表</b>。两个括号 → ("146","92")，外面套列表。最常见误解。'},
+
+{cat:'mcq',diff:'中级',prompt:'两次 <code>list(seg)</code> 分别是？（生成器陷阱）',
+ code:`seg = <span class="fn">jieba</span>.<span class="fn">cut</span>(<span class="st">"高血压"</span>)\n<span class="fn">print</span>(<span class="fn">list</span>(seg))\n<span class="fn">print</span>(<span class="fn">list</span>(seg))`,
+ options:['两次都 ["高血压"]','第一次 ["高血压"]，第二次 []','两次都 []','报错'],answer:1,
+ explain:'jieba.cut 返回<b>生成器</b>，遍历一次就空。第二次 list() 得 []。改用 lcut 或先存列表。'},
+
+{cat:'mcq',diff:'初级',prompt:'<code>re.search</code> 没匹配到返回？',
+ code:`m = <span class="fn">re</span>.<span class="fn">search</span>(<span class="re">r"\\d+"</span>, <span class="st">"abc"</span>)`,
+ options:['[]','""','None','0'],answer:2,
+ explain:'search/match/fullmatch 没匹配都返回 <b>None</b>；只有 findall 返回 []。判断要写 if m。'},
+
+{cat:'mcq',diff:'进阶',prompt:'把 <code>138...5678</code> 脱敏成 <code>138****5678</code>，替换串选哪个？pattern=<code>(\\d{3})\\d{4}(\\d{4})</code>',
+ code:`<span class="fn">re</span>.<span class="fn">sub</span>(<span class="re">r"(\\d{3})\\d{4}(\\d{4})"</span>, <span class="st">???</span>, t)`,
+ options:['r"****"','r"\\1****\\2"','r"\\1\\2****"','r"****\\1\\2"'],answer:1,
+ explain:'\\1=第1组原样。要"头+星+尾"，顺序就是 \\1****\\2。'},
+
+{cat:'mcq',diff:'初级',prompt:'<code>re.match(r"\\d+", "abc123")</code> 结果？',
+ code:`<span class="fn">re</span>.<span class="fn">match</span>(<span class="re">r"\\d+"</span>, <span class="st">"abc123"</span>)`,
+ options:['匹配到 123','None','["123"]','报错'],answer:1,
+ explain:'match 从<b>开头</b>匹配，开头是 a 不是数字 → None。要找任意位置用 search。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>re.findall(r"\\d{2,3}", "CT2024031500123")</code> 大致返回？（边界陷阱）',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"\\d{2,3}"</span>, <span class="st">"...2024031500123"</span>)`,
+ options:['["2024031500123"]','把长数字乱切成多个2-3位片段','None','["00123"]'],answer:1,
+ explain:'\\d{2,3} 在长数字里从左到右贪婪地切成 202、403…一堆片段。要独立数字需加 \\b。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>r"\\d+(?=mg)"</code> 对 "100mg" 匹配到？（断言）',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"\\d+(?=mg)"</span>, <span class="st">"100mg"</span>)`,
+ options:['["100mg"]','["100"]','["mg"]','[]'],answer:1,
+ explain:'(?=mg) 是先行断言，只判断后面是 mg，不消耗 mg。结果是纯数字 ["100"]。'},
+
+{cat:'mcq',diff:'进阶',prompt:'<code>re.sub(r"\\s+", " ", "a   b")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">sub</span>(<span class="re">r"\\s+"</span>, <span class="st">" "</span>, <span class="st">"a   b"</span>)`,
+ options:['"a   b"','"a b"','"ab"','"a    b"'],answer:1,
+ explain:'\\s+ 匹配连续空白整体，替换成一个空格 → "a b"。常用于清洗。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>jieba.lcut</code> 和 <code>jieba.cut</code> 返回类型分别是？',
+ code:`<span class="fn">jieba</span>.<span class="fn">lcut</span>(t)  <span class="cm"># ?</span>\n<span class="fn">jieba</span>.<span class="fn">cut</span>(t)   <span class="cm"># ?</span>`,
+ options:['都是列表','列表 / 生成器','生成器 / 列表','都是生成器'],answer:1,
+ explain:'lcut 返回<b>列表</b>(l=list)可反复用；cut 返回<b>生成器</b>只能遍历一次。'},
+
+{cat:'mcq',diff:'初级',prompt:'<code>[\\u4e00-\\u9fa5]</code> 匹配的是？',
+ code:`<span class="re">r"[\\u4e00-\\u9fa5]+"</span>`,
+ options:['任意字母','一个或多个汉字','数字','标点'],answer:1,
+ explain:'\\u4e00-\\u9fa5 是汉字的 Unicode 范围，加 + 匹配连续汉字。中文提取核心。'},
+
+{cat:'mcq',diff:'中级',prompt:'下面想抓"姓名"但结果不对，<code>findall(r"姓名：(.+)", "姓名：张三 年龄：58")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"姓名：(.+)"</span>, <span class="st">"姓名：张三 年龄：58"</span>)`,
+ options:['["张三"]','["张三 年龄：58"]','["张三 年龄："]','[]'],answer:1,
+ explain:'.+ 贪婪吃到行尾，连"年龄：58"都吃进来。要 .+? 或 [^ ]+ 限制范围。'},
+
+{cat:'mcq',diff:'进阶',prompt:'<code>re.split(r"，", "胸闷，气短，乏力")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">split</span>(<span class="re">r"，"</span>, <span class="st">"胸闷，气短，乏力"</span>)`,
+ options:['["胸闷气短乏力"]','["胸闷", "气短", "乏力"]','["胸闷，", "气短，", "乏力"]','"胸闷 气短 乏力"'],answer:1,
+ explain:'split 按模式切分返回<b>列表</b>，分隔符本身被丢弃。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>re.fullmatch(r"1[3-9]\\d{9}", "电话13812345678")</code> 结果？',
+ code:`<span class="fn">re</span>.<span class="fn">fullmatch</span>(<span class="re">r"1[3-9]\\d{9}"</span>, <span class="st">"电话13812345678"</span>)`,
+ options:['匹配成功','None','["13812345678"]','报错'],answer:1,
+ explain:'fullmatch 要求<b>整串</b>完全匹配。前面有"电话"二字，整串不是纯手机号 → None。'},
+
+{cat:'mcq',diff:'进阶',prompt:'<code>(?:mg|g)</code> 和 <code>(mg|g)</code> 的区别是？',
+ code:`<span class="re">r"\\d+(?:mg|g)"</span>  vs  <span class="re">r"\\d+(mg|g)"</span>`,
+ options:['没区别','(?:...) 不捕获，findall时不影响返回；(...) 会捕获导致只返回单位','(?:...) 更快','(?:...) 匹配更多'],answer:1,
+ explain:'(?:...) 非捕获组只分组不捕获；(...) 捕获组会让 findall 只返回组内容(单位)，改变返回值。'},
+
+{cat:'mcq',diff:'中级',prompt:'<code>re.findall(r"胸[痛闷]", "胸痛伴胸闷")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">findall</span>(<span class="re">r"胸[痛闷]"</span>, <span class="st">"胸痛伴胸闷"</span>)`,
+ options:['["胸痛", "胸闷"]','["胸"]','["痛", "闷"]','["胸痛伴胸闷"]'],answer:0,
+ explain:'胸[痛闷] = "胸"后跟"痛"或"闷"其一。两处都命中 → ["胸痛","胸闷"]。'},
+
+{cat:'mcq',diff:'进阶',prompt:'<code>df["text"].str.extract(r"(\\d+)/(\\d+)")</code> 生成几列？',
+ code:`df[<span class="st">"text"</span>].<span class="fn">str</span>.<span class="fn">extract</span>(<span class="re">r"(\\d+)/(\\d+)"</span>)`,
+ options:['1列','2列（每个捕获组一列）','0列','和行数一样多列'],answer:1,
+ explain:'str.extract 按<b>捕获组个数</b>生成列。两个组 → 2列(sbp/dbp)，只取每行第一处匹配。'},
+
+{cat:'mcq',diff:'挑战',prompt:'<code>re.sub(r"(\\d{3})\\d{4}(\\d{4})", r"\\1\\2", "13812345678")</code> 返回？',
+ code:`<span class="fn">re</span>.<span class="fn">sub</span>(<span class="re">r"(\\d{3})\\d{4}(\\d{4})"</span>, <span class="re">r"\\1\\2"</span>, <span class="st">"13812345678"</span>)`,
+ options:['"13812345678"','"1385678"','"138****5678"','"1380005678"'],answer:1,
+ explain:'\\1\\2 把前3和后4拼一起，中间4位(1234)被丢弃 → "138"+"5678"="1385678"。'},
+
+{cat:'mcq',diff:'挑战',prompt:'想统计词频，<code>word_counts.get(w, 0) + 1</code> 的作用是？',
+ code:`word_counts[w] = word_counts.<span class="fn">get</span>(w, <span class="st">0</span>) + <span class="st">1</span>`,
+ options:['删除w','取w当前计数(没有按0算)再+1，实现计数','把w设为0','报KeyError'],answer:1,
+ explain:'get(w,0) 在键不存在时返回默认值0，+1 实现"见一次加一次"。字典计数万能套路。'},
+
+{cat:'mcq',diff:'挑战',prompt:'<code>sorted(d.items(), key=lambda x: x[1], reverse=True)[:3]</code> 得到？',
+ code:`<span class="fn">sorted</span>(d.<span class="fn">items</span>(), key=<span class="re">lambda x: x[1]</span>, reverse=<span class="st">True</span>)[:3]`,
+ options:['按词字母排前3','按次数<b>降序</b>取前3高频词','随机3个','按次数升序前3'],answer:1,
+ explain:'x[1] 是(词,次数)的次数，reverse=True 降序，[:3] 取前3 → 最高频的3个词。'},
+];
+
+/* =========================================================================
+   渲染 & 判分逻辑
+   ========================================================================= */
+const arrEq = (a,b)=> a.length===b.length && a.every((v,i)=>v===b[i]);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const state = {};           // {idx: 'solved'|undefined}
+let filter = 'all';
+
+const container = document.getElementById('quizzes');
+
+QUIZZES.forEach((q, idx)=>{
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.cat = q.cat;
+  card.dataset.idx = idx;
+
+  const tagText = {basic:'基础·字符量词',extract:'提取',mask:'脱敏',mcq:'选择题'}[q.cat];
+
+  let inner = `
+    <div class="card-head">
+      <span class="qnum">Q${String(idx+1).padStart(2,'0')}</span>
+      <span class="tag ${q.cat}">${tagText}</span>
+      <span class="diff">${q.diff}</span>
+    </div>
+    <div class="card-body">
+      <div class="prompt">${q.prompt}</div>
+      ${q.task?`<div class="hint-task">${q.task}</div>`:''}
+  `;
+
+  if(q.type === undefined && q.options){ q.type='mcq'; }
+
+  if(q.cat==='mcq' || q.options){
+    // 选择题
+    if(q.code){
+      inner += `<pre class="code">${q.code}</pre>`;
+    }
+    inner += `<div class="opts">`;
+    q.options.forEach((opt,i)=>{
+      const key = String.fromCharCode(65+i);
+      inner += `<div class="opt" data-opt="${i}"><span class="key">${key}</span><code>${esc(opt)}</code></div>`;
+    });
+    inner += `</div>`;
+  } else {
+    // 写正则题
+    inner += `
+      <div class="answer-row">
+        <div class="re-input" data-reinput>
+          <span class="slash">/</span>
+          <input type="text" placeholder="在这里写正则…" autocomplete="off" autocapitalize="off" spellcheck="false" data-input>
+          <span class="slash">/</span><span class="flags">g</span>
+        </div>
+        <button class="btn-check" data-check>验证</button>
+      </div>
+      <div class="mini-actions">
+        <button class="btn-ghost" data-hint>💡 提示</button>
+        <button class="btn-ghost" data-show>看答案</button>
+      </div>
+    `;
+  }
+
+  inner += `<div class="fb" data-fb></div></div>`;
+  card.innerHTML = inner;
+  container.appendChild(card);
+
+  /* ---- 绑定事件 ---- */
+  if(q.cat==='mcq' || q.options){
+    const opts = card.querySelectorAll('.opt');
+    opts.forEach(o=>{
+      o.addEventListener('click', ()=>{
+        if(card.classList.contains('locked-mcq')) return;
+        const pick = +o.dataset.opt;
+        const correct = q.answer;
+        opts.forEach((oo,i)=>{
+          oo.classList.add('locked');
+          if(i===correct) oo.classList.add('correct');
+        });
+        const fb = card.querySelector('[data-fb]');
+        if(pick===correct){
+          card.classList.add('locked-mcq');
+          markSolved(idx, card);
+          fb.className='fb show pass';
+          fb.innerHTML = `<div class="fb-title">✓ 正确</div><div class="explain">${q.explain}</div>`;
+        }else{
+          o.classList.add('wrong');
+          fb.className='fb show fail';
+          fb.innerHTML = `<div class="fb-title">✗ 再想想</div><div class="explain">你选了 ${String.fromCharCode(65+pick)}，正确答案是 ${String.fromCharCode(65+correct)}。<br>${q.explain}</div>`;
+          // 允许再点（但答案已高亮），保持未通关直到选对
+          card.classList.add('locked-mcq');
+        }
+      });
+    });
+  } else {
+    const input = card.querySelector('[data-input]');
+    const reBox = card.querySelector('[data-reinput]');
+    const fb = card.querySelector('[data-fb]');
+
+    const runCheck = ()=>{
+      const pat = input.value.trim();
+      if(!pat){ shake(reBox); return; }
+      let re;
+      try{ re = new RegExp(pat, q.sub? 'g':'g'); }
+      catch(e){
+        reBox.classList.remove('ok'); reBox.classList.add('bad');
+        fb.className='fb show fail';
+        fb.innerHTML=`<div class="fb-title">✗ 正则语法错误</div><div class="explain">${esc(e.message)}</div>`;
+        return;
+      }
+      // 逐条跑测试用例
+      let allPass = true;
+      const lines = [];
+      q.tests.forEach(t=>{
+        const want = t.want;
+        let got, ok;
+        if(want.find){
+          const gre = new RegExp(pat,'g');
+          got = t.text.match(gre) || [];
+          ok = arrEq(got, want.find);
+          lines.push(caseLine(ok, t.text, JSON.stringify(got), JSON.stringify(want.find)));
+        } else if(want.groups){
+          const sre = new RegExp(pat);
+          const m = t.text.match(sre);
+          got = m ? m.slice(1) : null;
+          ok = m && arrEq(got, want.groups);
+          lines.push(caseLine(ok, t.text, got?JSON.stringify(got):'无匹配', JSON.stringify(want.groups)));
+        } else if(want.sub){
+          const sre = new RegExp(pat,'g');
+          got = t.text.replace(sre, want.repl);
+          ok = got === want.sub;
+          lines.push(caseLine(ok, t.text, JSON.stringify(got), JSON.stringify(want.sub)));
+        }
+        if(!ok) allPass=false;
+      });
+
+      if(allPass){
+        reBox.classList.remove('bad'); reBox.classList.add('ok');
+        markSolved(idx, card);
+        fb.className='fb show pass';
+        fb.innerHTML = `<div class="fb-title">✓ 全部通过</div>
+          <div class="cases">${lines.join('<br>')}</div>
+          <div class="explain">${q.explain}</div>`;
+      }else{
+        reBox.classList.remove('ok'); reBox.classList.add('bad');
+        fb.className='fb show fail';
+        fb.innerHTML = `<div class="fb-title">✗ 还没全对</div>
+          <div class="cases">${lines.join('<br>')}</div>
+          <div class="explain" style="color:var(--ink-faint)">逐条看上面：左边是你的结果，→ 后是期望。卡住可点「提示」或「看答案」。</div>`;
+      }
+    };
+
+    card.querySelector('[data-check]').addEventListener('click', runCheck);
+    input.addEventListener('keydown', e=>{ if(e.key==='Enter') runCheck(); });
+
+    card.querySelector('[data-hint]').addEventListener('click', ()=>{
+      fb.className='fb show';
+      fb.style.background='var(--panel-2)';
+      fb.style.border='1px solid var(--line)';
+      const sampleTxt = q.tests.map(t=>`<span style="color:var(--ink-faint)">输入</span> ${esc(t.text)} <span style="color:var(--ink-faint)">→ 期望</span> ${esc(JSON.stringify(t.want.find||t.want.groups||t.want.sub))}`).join('<br>');
+      fb.innerHTML = `<div class="fb-title" style="color:var(--amber)">💡 提示</div>
+        <div class="explain">${q.task||'拆解题目要求，对照下面的样例输入/期望逐步构造。'}</div>
+        <div class="cases" style="margin-top:10px">${sampleTxt}</div>`;
+    });
+
+    card.querySelector('[data-show]').addEventListener('click', ()=>{
+      input.value = q.answer;
+      reBox.classList.remove('bad'); reBox.classList.add('ok');
+      const replInfo = q.sub ? `<div style="margin-top:8px;color:var(--ink-dim);font-size:13px">替换串：<code>${esc(q.sub.show||q.sub.repl)}</code></div>` : '';
+      fb.className='fb show';
+      fb.style.background='var(--panel-2)';
+      fb.style.border='1px solid var(--mint-dim)';
+      fb.innerHTML = `<div class="reveal"><span class="lbl">参考答案</span><code>${esc(q.answer)}</code></div>
+        ${replInfo}
+        <div class="explain" style="margin-top:10px">${q.explain}</div>
+        <div class="explain" style="color:var(--ink-faint);border:none;padding-top:6px">已填入答案，点「验证」可看到它跑通。自己理解后建议清空重打一遍。</div>`;
+      // 看答案不算通关，鼓励自己打一遍
+    });
+  }
+});
+
+function caseLine(ok, inp, got, want){
+  const cls = ok?'c-ok':'c-no';
+  const sign = ok?'✓':'✗';
+  return `<span class="${cls}">${sign}</span> "${esc(inp)}" → <span class="${cls}">${esc(got)}</span> <span style="color:var(--ink-faint)">期望 ${esc(want)}</span>`;
+}
+
+function shake(el){
+  el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200});
+}
+
+function markSolved(idx, card){
+  if(!state[idx]){
+    state[idx]='solved';
+    card.classList.add('solved');
+    updateScore();
+  }
+}
+
+function updateScore(){
+  const total = QUIZZES.length;
+  const solved = Object.keys(state).length;
+  document.getElementById('solved').textContent = solved;
+  document.getElementById('total').textContent = total;
+  document.getElementById('fill').style.width = (solved/total*100)+'%';
+  document.getElementById('doneBanner').classList.toggle('show', solved===total);
+}
+
+/* ---- 筛选 ---- */
+document.getElementById('filters').addEventListener('click', e=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  chip.classList.add('on');
+  filter = chip.dataset.f;
+  applyFilter();
+});
+function applyFilter(){
+  document.querySelectorAll('.card').forEach(card=>{
+    const idx = +card.dataset.idx;
+    let show = true;
+    if(filter==='all') show=true;
+    else if(filter==='unsolved') show = !state[idx];
+    else show = card.dataset.cat===filter;
+    card.style.display = show?'':'none';
+  });
+}
+
+document.getElementById('total').textContent = QUIZZES.length;
+updateScore();
+</script>
+</body>
+</html>
