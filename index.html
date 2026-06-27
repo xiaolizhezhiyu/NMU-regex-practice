@@ -6,271 +6,189 @@
 <title>正则诊断台 · 医学文本正则训练</title>
 <style>
   :root{
-    --bg:#0d1117;
-    --panel:#141b24;
-    --panel-2:#1b2531;
-    --line:#26323f;
-    --ink:#d7e0ea;
-    --ink-dim:#8595a6;
-    --ink-faint:#5a6b7d;
-    --mint:#4fd1a5;
-    --mint-dim:#2f8f72;
-    --amber:#e0a64f;
-    --rose:#e06a72;
-    --blue:#5aa9e0;
-    --violet:#9d8ce0;
+    --bg:#0d1117; --panel:#141b24; --panel-2:#1b2531; --line:#26323f;
+    --ink:#d7e0ea; --ink-dim:#8595a6; --ink-faint:#5a6b7d;
+    --mint:#4fd1a5; --mint-dim:#2f8f72; --amber:#e0a64f; --rose:#e06a72;
+    --blue:#5aa9e0; --violet:#9d8ce0;
     --mono:'SF Mono','JetBrains Mono','Fira Code',ui-monospace,Menlo,Consolas,monospace;
     --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
-  body{
-    background:var(--bg);
-    color:var(--ink);
-    font-family:var(--sans);
-    line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-    padding-bottom:80px;
-  }
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-    background:
-      radial-gradient(1200px 500px at 80% -10%, rgba(79,209,165,.06), transparent),
-      radial-gradient(900px 500px at 10% 110%, rgba(90,169,224,.05), transparent);
-  }
-  .wrap{max-width:880px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(1200px 500px at 80% -10%,rgba(79,209,165,.06),transparent),radial-gradient(900px 500px at 10% 110%,rgba(90,169,224,.05),transparent)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 18px;position:relative;z-index:1}
 
-  /* ---- header ---- */
-  header{padding:48px 0 28px;border-bottom:1px solid var(--line)}
-  .eyebrow{
-    font-family:var(--mono);font-size:12px;letter-spacing:.22em;
-    color:var(--mint);text-transform:uppercase;margin-bottom:14px;
-    display:flex;align-items:center;gap:10px;
-  }
+  /* ---------- 开始页 ---------- */
+  #home{padding:46px 0 60px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--mint);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
   .eyebrow::before{content:"";width:26px;height:1px;background:var(--mint-dim)}
-  h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  h1{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
   h1 .accent{color:var(--mint)}
-  .sub{color:var(--ink-dim);font-size:15px;margin-top:12px;max-width:600px}
-  .legend{
-    font-family:var(--mono);font-size:12px;color:var(--ink-faint);
-    margin-top:18px;display:flex;flex-wrap:wrap;gap:18px;
+  .sub{color:var(--ink-dim);font-size:15px;margin-top:12px;max-width:560px}
+  .pick-label{font-family:var(--mono);font-size:12px;letter-spacing:.15em;color:var(--ink-faint);text-transform:uppercase;margin:34px 0 14px}
+  .modules{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  @media(max-width:520px){.modules{grid-template-columns:1fr}}
+  .mod{
+    text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;
+    padding:18px 18px 16px;cursor:pointer;transition:.16s;position:relative;overflow:hidden;color:var(--ink);
   }
-  .legend span{display:flex;align-items:center;gap:7px}
-  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+  .mod:hover{border-color:var(--mint-dim);transform:translateY(-2px)}
+  .mod::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--mint))}
+  .mod .m-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .mod .m-name{font-size:17px;font-weight:700}
+  .mod .m-count{font-family:var(--mono);font-size:12px;color:var(--ink-faint);background:var(--panel-2);border:1px solid var(--line);padding:2px 9px;border-radius:99px}
+  .mod .m-desc{font-size:13px;color:var(--ink-dim);line-height:1.5}
+  .mod[data-m="basic"]{--accent:var(--blue)}
+  .mod[data-m="extract"]{--accent:var(--mint)}
+  .mod[data-m="mask"]{--accent:var(--amber)}
+  .mod[data-m="mcq"]{--accent:var(--violet)}
+  .mod[data-m="all"]{--accent:linear-gradient(var(--mint),var(--blue));grid-column:1/-1}
+  .mod[data-m="all"] .m-name{color:var(--mint)}
+  .home-foot{margin-top:30px;font-family:var(--mono);font-size:12px;color:var(--ink-faint);text-align:center}
 
-  /* ---- progress bar ---- */
-  .statusbar{
-    position:sticky;top:0;z-index:20;
-    background:rgba(13,17,23,.86);backdrop-filter:blur(10px);
-    border-bottom:1px solid var(--line);
-    padding:12px 0;margin-bottom:8px;
-  }
-  .statusbar .wrap{display:flex;align-items:center;gap:16px;justify-content:space-between}
-  .track{flex:1;height:6px;background:var(--panel-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
-  .track .fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint-dim),var(--mint));transition:width .4s ease;border-radius:99px}
-  .score{font-family:var(--mono);font-size:13px;color:var(--ink-dim);white-space:nowrap}
-  .score b{color:var(--mint);font-weight:700}
+  /* ---------- 答题页 ---------- */
+  #quiz{display:none;min-height:100vh;flex-direction:column}
+  #quiz.active{display:flex}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:11px 0}
+  .topbar .wrap{display:flex;align-items:center;gap:14px}
+  .back-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .back-btn:hover{border-color:var(--ink-faint);color:var(--ink)}
+  .topbar .mod-name{font-weight:700;font-size:14px;white-space:nowrap}
+  .topbar .mod-name .tg{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;margin-left:6px;border:1px solid var(--line)}
+  .track{flex:1;height:6px;background:var(--panel-2);border-radius:99px;overflow:hidden;border:1px solid var(--line);min-width:60px}
+  .track .fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint-dim),var(--mint));transition:width .35s;border-radius:99px}
+  .counter{font-family:var(--mono);font-size:13px;color:var(--ink-dim);white-space:nowrap}
+  .counter b{color:var(--mint)}
 
-  /* ---- filter chips ---- */
-  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 10px}
-  .chip{
-    font-family:var(--mono);font-size:12.5px;
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    padding:7px 13px;border-radius:99px;cursor:pointer;transition:.15s;
-  }
-  .chip:hover{border-color:var(--mint-dim);color:var(--ink)}
-  .chip.on{background:var(--mint);border-color:var(--mint);color:#06231a;font-weight:600}
+  .stage{flex:1;padding:22px 0 110px;display:flex;flex-direction:column}
 
-  /* ---- card ---- */
-  .card{
-    background:var(--panel);border:1px solid var(--line);
-    border-radius:14px;margin:18px 0;overflow:hidden;
-    transition:border-color .2s,box-shadow .2s;
-  }
+  /* 单题卡片（复用原样式名） */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
   .card.solved{border-color:var(--mint-dim);box-shadow:0 0 0 1px rgba(79,209,165,.15)}
-  .card-head{
-    display:flex;align-items:center;gap:12px;
-    padding:16px 20px 0;
-  }
-  .qnum{
-    font-family:var(--mono);font-size:12px;font-weight:700;
-    color:#06231a;background:var(--mint);
-    padding:3px 9px;border-radius:6px;letter-spacing:.04em;
-  }
+  .card-head{display:flex;align-items:center;gap:12px;padding:18px 22px 0}
+  .qnum{font-family:var(--mono);font-size:12px;font-weight:700;color:#06231a;background:var(--mint);padding:3px 9px;border-radius:6px;letter-spacing:.04em}
   .card.solved .qnum::after{content:" ✓"}
-  .tag{
-    font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px;
-    border:1px solid var(--line);color:var(--ink-dim);letter-spacing:.05em;
-  }
+  .tag{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);color:var(--ink-dim);letter-spacing:.05em}
   .tag.basic{color:var(--blue);border-color:rgba(90,169,224,.35)}
   .tag.extract{color:var(--mint);border-color:rgba(79,209,165,.35)}
   .tag.mask{color:var(--amber);border-color:rgba(224,166,79,.35)}
   .tag.mcq{color:var(--violet);border-color:rgba(157,140,224,.35)}
   .diff{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.1em}
-
-  .card-body{padding:14px 20px 20px}
-  .prompt{font-size:15.5px;margin-bottom:6px}
-  .prompt code{
-    font-family:var(--mono);background:var(--panel-2);
-    padding:1px 6px;border-radius:5px;color:var(--mint);font-size:13.5px;
-    border:1px solid var(--line);
-  }
-  .hint-task{font-size:13px;color:var(--ink-dim);margin:8px 0 14px}
-
-  /* sample text box */
-  .sample{
-    background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--mint-dim);
-    border-radius:8px;padding:11px 14px;margin:12px 0;
-    font-family:var(--mono);font-size:13px;color:var(--ink);
-    white-space:pre-wrap;word-break:break-all;line-height:1.9;
-  }
-  .sample .lbl{
-    display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.15em;
-    color:var(--ink-faint);text-transform:uppercase;margin-bottom:6px;
-  }
-  mark.hit{background:rgba(79,209,165,.28);color:#caffe9;border-radius:3px;padding:0 1px;box-shadow:inset 0 -1px 0 var(--mint)}
-
-  /* code block for MCQ */
-  pre.code{
-    background:#0a0e13;border:1px solid var(--line);border-radius:8px;
-    padding:14px 16px;margin:12px 0;overflow-x:auto;
-    font-family:var(--mono);font-size:13px;line-height:1.75;color:var(--ink);
-  }
-  pre.code .cm{color:var(--ink-faint)}
-  pre.code .fn{color:var(--blue)}
-  pre.code .st{color:var(--amber)}
-  pre.code .re{color:var(--mint)}
-
-  /* input row */
+  .card-body{padding:16px 22px 24px}
+  .prompt{font-size:16px;margin-bottom:6px;line-height:1.65}
+  .prompt code{font-family:var(--mono);background:var(--panel-2);padding:1px 6px;border-radius:5px;color:var(--mint);font-size:14px;border:1px solid var(--line)}
+  .hint-task{font-size:13px;color:var(--ink-dim);margin:10px 0 16px}
+  mark.hit{background:rgba(79,209,165,.28);color:#caffe9;border-radius:3px;padding:0 1px}
+  pre.code{background:#0a0e13;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.75;color:var(--ink)}
+  pre.code .cm{color:var(--ink-faint)} pre.code .fn{color:var(--blue)} pre.code .st{color:var(--amber)} pre.code .re{color:var(--mint)}
   .answer-row{display:flex;gap:10px;align-items:stretch;margin-top:6px;flex-wrap:wrap}
-  .re-input{
-    flex:1;min-width:220px;display:flex;align-items:center;
-    background:#0a0e13;border:1.5px solid var(--line);border-radius:9px;
-    padding:0 12px;font-family:var(--mono);transition:border-color .15s;
-  }
-  .re-input:focus-within{border-color:var(--mint-dim)}
-  .re-input.ok{border-color:var(--mint)}
-  .re-input.bad{border-color:var(--rose)}
+  .re-input{flex:1;min-width:200px;display:flex;align-items:center;background:#0a0e13;border:1.5px solid var(--line);border-radius:9px;padding:0 12px;font-family:var(--mono);transition:border-color .15s}
+  .re-input:focus-within{border-color:var(--mint-dim)} .re-input.ok{border-color:var(--mint)} .re-input.bad{border-color:var(--rose)}
   .re-input .slash{color:var(--ink-faint);font-size:15px;user-select:none}
-  .re-input input{
-    flex:1;background:transparent;border:none;outline:none;
-    color:var(--mint);font-family:var(--mono);font-size:15px;padding:13px 6px;
-  }
+  .re-input input{flex:1;background:transparent;border:none;outline:none;color:var(--mint);font-family:var(--mono);font-size:16px;padding:14px 6px}
   .re-input input::placeholder{color:var(--ink-faint)}
   .re-input .flags{color:var(--blue);font-size:14px;font-family:var(--mono)}
-
   button{font-family:var(--sans);cursor:pointer;border:none;border-radius:9px;font-size:14px;transition:.15s}
   .btn-check{background:var(--mint);color:#06231a;font-weight:700;padding:0 22px}
   .btn-check:hover{background:#62e0b5}
   .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink-dim);padding:8px 14px;font-size:12.5px}
   .btn-ghost:hover{border-color:var(--ink-faint);color:var(--ink)}
-  .mini-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-
-  /* MCQ options */
-  .opts{display:flex;flex-direction:column;gap:9px;margin-top:6px}
-  .opt{
-    display:flex;align-items:flex-start;gap:11px;
-    background:#0a0e13;border:1.5px solid var(--line);border-radius:9px;
-    padding:12px 14px;cursor:pointer;transition:.13s;font-size:14px;
-  }
+  .mini-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .opt{display:flex;align-items:flex-start;gap:11px;background:#0a0e13;border:1.5px solid var(--line);border-radius:10px;padding:13px 15px;cursor:pointer;transition:.13s;font-size:14px}
   .opt:hover{border-color:var(--ink-faint)}
-  .opt .key{font-family:var(--mono);font-size:12px;color:var(--ink-faint);
-    border:1px solid var(--line);border-radius:5px;width:22px;height:22px;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .opt .key{font-family:var(--mono);font-size:12px;color:var(--ink-faint);border:1px solid var(--line);border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
   .opt code{font-family:var(--mono);font-size:13px;color:var(--ink)}
-  .opt.correct{border-color:var(--mint);background:rgba(79,209,165,.08)}
-  .opt.correct .key{background:var(--mint);color:#06231a;border-color:var(--mint)}
-  .opt.wrong{border-color:var(--rose);background:rgba(224,106,114,.08)}
-  .opt.wrong .key{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .opt.correct{border-color:var(--mint);background:rgba(79,209,165,.08)} .opt.correct .key{background:var(--mint);color:#06231a;border-color:var(--mint)}
+  .opt.wrong{border-color:var(--rose);background:rgba(224,106,114,.08)} .opt.wrong .key{background:var(--rose);color:#fff;border-color:var(--rose)}
   .opt.locked{cursor:default;opacity:.85}
-
-  /* feedback */
-  .fb{margin-top:14px;border-radius:9px;padding:0 14px;max-height:0;overflow:hidden;
-    transition:max-height .3s ease,padding .3s ease;font-size:13.5px}
-  .fb.show{padding:13px 14px;max-height:600px}
+  .fb{margin-top:16px;border-radius:10px;padding:0 14px;max-height:0;overflow:hidden;transition:max-height .3s,padding .3s;font-size:13.5px}
+  .fb.show{padding:14px;max-height:800px}
   .fb.pass{background:rgba(79,209,165,.09);border:1px solid var(--mint-dim)}
   .fb.fail{background:rgba(224,106,114,.08);border:1px solid rgba(224,106,114,.4)}
   .fb .fb-title{font-weight:700;font-size:13px;letter-spacing:.04em;margin-bottom:6px;display:flex;align-items:center;gap:8px}
-  .fb.pass .fb-title{color:var(--mint)}
-  .fb.fail .fb-title{color:var(--rose)}
+  .fb.pass .fb-title{color:var(--mint)} .fb.fail .fb-title{color:var(--rose)}
   .fb .cases{font-family:var(--mono);font-size:12px;line-height:1.85;margin-top:8px;color:var(--ink-dim)}
-  .fb .cases .c-ok{color:var(--mint)}
-  .fb .cases .c-no{color:var(--rose)}
+  .fb .cases .c-ok{color:var(--mint)} .fb .cases .c-no{color:var(--rose)}
   .fb .explain{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--ink-dim);font-size:13px}
   .fb .explain b{color:var(--ink)}
   .fb code{font-family:var(--mono);background:#0a0e13;padding:1px 6px;border-radius:4px;color:var(--amber);font-size:12.5px;border:1px solid var(--line)}
-  .reveal{margin-top:10px;font-family:var(--mono);font-size:13px}
+  .reveal{margin-top:6px;font-family:var(--mono);font-size:13px}
   .reveal .lbl{color:var(--ink-faint);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
   .reveal code{color:var(--mint);background:#0a0e13;padding:3px 9px;border-radius:6px;border:1px solid var(--mint-dim)}
 
-  footer{text-align:center;color:var(--ink-faint);font-size:12px;margin-top:40px;font-family:var(--mono)}
-  .done-banner{
-    display:none;margin:30px 0;padding:24px;border-radius:14px;text-align:center;
-    background:linear-gradient(135deg,rgba(79,209,165,.12),rgba(90,169,224,.08));
-    border:1px solid var(--mint-dim);
-  }
+  /* 底部翻页条 */
+  .navbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(13,17,23,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 0}
+  .navbar .wrap{display:flex;align-items:center;gap:12px}
+  .nav-btn{flex:1;padding:14px;border-radius:11px;font-size:15px;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:7px;transition:.15s}
+  .nav-btn:hover:not(:disabled){border-color:var(--mint-dim)}
+  .nav-btn:disabled{opacity:.32;cursor:not-allowed}
+  .nav-btn.next{background:var(--mint);color:#06231a;border-color:var(--mint)}
+  .nav-btn.next:hover{background:#62e0b5}
+  .nav-dots{font-family:var(--mono);font-size:12px;color:var(--ink-faint);white-space:nowrap}
+
+  /* 完成页 */
+  .done-banner{display:none;margin:14px 0;padding:28px 22px;border-radius:16px;text-align:center;background:linear-gradient(135deg,rgba(79,209,165,.12),rgba(90,169,224,.08));border:1px solid var(--mint-dim)}
   .done-banner.show{display:block}
   .done-banner h2{color:var(--mint);font-size:22px;margin-bottom:6px}
-  .done-banner p{color:var(--ink-dim);font-size:14px}
+  .done-banner p{color:var(--ink-dim);font-size:14px;margin-bottom:16px}
+  .done-banner .again{background:var(--mint);color:#06231a;font-weight:700;padding:11px 22px;border-radius:10px}
 
-  @media(max-width:560px){
+  @media(max-width:520px){
     h1{font-size:26px}
-    .btn-check{padding:0 16px}
+    .nav-btn{padding:13px;font-size:14px}
     .answer-row{flex-direction:column}
-    .re-input{min-width:0}
+    .btn-check{padding:13px}
   }
 </style>
 </head>
 <body>
-<div class="statusbar">
+
+<!-- ========== 开始页 ========== -->
+<div id="home">
   <div class="wrap">
-    <div class="track"><div class="fill" id="fill"></div></div>
-    <div class="score">已通关 <b id="solved">0</b> / <span id="total">0</span></div>
+    <div class="eyebrow">REGEX DIAGNOSTIC BENCH · 正则诊断台</div>
+    <h1>从病历里<span class="accent">抠数据</span>的正则练习</h1>
+    <p class="sub">选一个模块开始。每题一页，写正则的题打答案实时验证，选择题点选即判。卡住可点提示或看答案。</p>
+    <div class="pick-label">▸ 选择模块</div>
+    <div class="modules" id="modules"></div>
+    <div class="home-foot">数据仅存本次会话 · 刷新即重置 · 进度不互通</div>
   </div>
 </div>
 
-<div class="wrap">
-  <header>
-    <div class="eyebrow">REGEX DIAGNOSTIC BENCH · 正则诊断台</div>
-    <h1>从病历里<span class="accent">抠数据</span>的正则练习</h1>
-    <p class="sub">题目基于医学文本场景，从简到难。写正则的题：你打答案，下面实时拿样例验证对错；选择题：点选项立即判分。卡住就点「提示」或「看答案」。</p>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--blue)"></i>基础字符/量词</span>
-      <span><i class="dot" style="background:var(--mint)"></i>提取</span>
-      <span><i class="dot" style="background:var(--amber)"></i>脱敏</span>
-      <span><i class="dot" style="background:var(--violet)"></i>选择题</span>
+<!-- ========== 答题页 ========== -->
+<div id="quiz">
+  <div class="topbar">
+    <div class="wrap">
+      <button class="back-btn" id="backBtn">← 模块</button>
+      <span class="mod-name" id="modName"></span>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <span class="counter"><b id="solvedN">0</b>/<span id="totalN">0</span> 通关</span>
     </div>
-  </header>
-
-  <div class="filters" id="filters">
-    <div class="chip on" data-f="all">全部</div>
-    <div class="chip" data-f="basic">基础字符/量词</div>
-    <div class="chip" data-f="extract">提取</div>
-    <div class="chip" data-f="mask">脱敏</div>
-    <div class="chip" data-f="mcq">选择题</div>
-    <div class="chip" data-f="unsolved">只看未通关</div>
   </div>
-
-  <div id="quizzes"></div>
-
-  <div class="done-banner" id="doneBanner">
-    <h2>全部通关 🎉</h2>
-    <p>正则诊断台已清空。刷新页面可重新挑战，或用筛选只刷某个类型。</p>
+  <div class="stage">
+    <div class="wrap">
+      <div id="cardSlot"></div>
+      <div class="done-banner" id="doneBanner">
+        <h2>本模块全部通关 🎉</h2>
+        <p>可以返回换个模块，或重做一遍巩固。</p>
+        <button class="again" id="againBtn">重做本模块</button>
+      </div>
+    </div>
   </div>
-
-  <footer>RegExp 引擎实时判分 · 数据仅存于本次会话 · 刷新即重置</footer>
+  <div class="navbar">
+    <div class="wrap">
+      <button class="nav-btn prev" id="prevBtn">← 上一题</button>
+      <span class="nav-dots" id="navDots"></span>
+      <button class="nav-btn next" id="nextBtn">下一题 →</button>
+    </div>
+  </div>
 </div>
 
 <script>
-/* =========================================================================
-   题库。两类题：
-   - type 'write'：写正则。用 tests 数组验证（每条 {text, want}）。
-       want 可以是：
-         {find:[...]}      → 期望 new RegExp(pat,'g') 的 match 列表等于该数组
-         {groups:[...]}    → 期望 第一处 match 的捕获组 == 该数组
-         {sub:'结果串', repl:'\\1****\\2'} → 期望 text.replace(re, repl) == 结果串
-   - type 'mcq'：选择题。options + answer(下标) + explain。
-   ========================================================================= */
+
 const QUIZZES = [
 /* ============================================================
    一、基础字符 / 量词  (basic) × 20
@@ -625,26 +543,96 @@ const QUIZZES = [
  explain:'x[1] 是(词,次数)的次数，reverse=True 降序，[:3] 取前3 → 最高频的3个词。'},
 ];
 
-/* =========================================================================
-   渲染 & 判分逻辑
-   ========================================================================= */
-const arrEq = (a,b)=> a.length===b.length && a.every((v,i)=>v===b[i]);
-const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* ===== 工具 ===== */
+const arrEq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
-const state = {};           // {idx: 'solved'|undefined}
-let filter = 'all';
+const MOD_INFO={
+  basic  :{name:'基础字符 / 量词', tag:'basic',  desc:'\\d \\w 字符集、量词 + * ? {n}、贪婪与非贪婪、边界断言。', color:'--blue'},
+  extract:{name:'提取',           tag:'extract',desc:'捕获组抠血压/药名/日期，先行后行断言，[^。]+ 抠段。', color:'--mint'},
+  mask   :{name:'脱敏',           tag:'mask',   desc:'re.sub 打码、\\1\\2 捕获组回填，保留头尾、日期泛化。', color:'--amber'},
+  mcq    :{name:'选择题',         tag:'mcq',    desc:'看代码选返回值，专攻 findall/生成器/None 等高频陷阱。', color:'--violet'}
+};
 
-const container = document.getElementById('quizzes');
+/* ===== 状态 ===== */
+let curMod=null;      // 'basic' | ... | 'all'
+let list=[];          // 当前模块题目（带原始全局index）
+let pos=0;            // 当前题在 list 里的下标
+const solved={};      // 全局 idx -> true
+const userInput={};   // 全局 idx -> 用户输入过的正则（翻页保留）
+const mcqPicked={};   // 全局 idx -> 已答（用于翻回时还原）
 
-QUIZZES.forEach((q, idx)=>{
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.dataset.cat = q.cat;
-  card.dataset.idx = idx;
+/* ===== 开始页：渲染模块卡 ===== */
+function renderHome(){
+  const counts={basic:0,extract:0,mask:0,mcq:0};
+  QUIZZES.forEach(q=>counts[q.cat]++);
+  const box=document.getElementById('modules');
+  box.innerHTML='';
+  ['basic','extract','mask','mcq'].forEach(m=>{
+    const info=MOD_INFO[m];
+    const el=document.createElement('button');
+    el.className='mod'; el.dataset.m=m;
+    el.innerHTML=`<div class="m-top"><span class="m-name">${info.name}</span><span class="m-count">${counts[m]} 题</span></div><div class="m-desc">${info.desc}</div>`;
+    el.onclick=()=>startMod(m);
+    box.appendChild(el);
+  });
+  // 全部混合
+  const all=document.createElement('button');
+  all.className='mod'; all.dataset.m='all';
+  all.innerHTML=`<div class="m-top"><span class="m-name">全部混合</span><span class="m-count">${QUIZZES.length} 题</span></div><div class="m-desc">四类全收录，从基础一路到挑战，按顺序刷完整套。</div>`;
+  all.onclick=()=>startMod('all');
+  box.appendChild(all);
+}
 
-  const tagText = {basic:'基础·字符量词',extract:'提取',mask:'脱敏',mcq:'选择题'}[q.cat];
+/* ===== 进入模块 ===== */
+function startMod(m){
+  curMod=m;
+  list=[];
+  QUIZZES.forEach((q,idx)=>{ if(m==='all'||q.cat===m) list.push({q,idx}); });
+  pos=0;
+  // 顶部模块名
+  const mn=document.getElementById('modName');
+  if(m==='all'){ mn.innerHTML='全部混合'; }
+  else{ const i=MOD_INFO[m]; mn.innerHTML=`${i.name}<span class="tg tag ${i.tag}" style="color:var(${i.color})">${i.tag}</span>`; }
+  document.getElementById('home').style.display='none';
+  document.getElementById('quiz').classList.add('active');
+  document.getElementById('doneBanner').classList.remove('show');
+  document.getElementById('cardSlot').style.display='';
+  window.scrollTo(0,0);
+  updateProgress();
+  renderQuestion();
+}
 
-  let inner = `
+/* ===== 返回开始页 ===== */
+function goHome(){
+  document.getElementById('quiz').classList.remove('active');
+  document.getElementById('home').style.display='';
+  window.scrollTo(0,0);
+}
+
+/* ===== 进度 & 翻页器 ===== */
+function updateProgress(){
+  const total=list.length;
+  const done=list.filter(it=>solved[it.idx]).length;
+  document.getElementById('solvedN').textContent=done;
+  document.getElementById('totalN').textContent=total;
+  document.getElementById('fill').style.width=(done/total*100)+'%';
+  document.getElementById('navDots').textContent=`第 ${pos+1} / ${total} 题`;
+  document.getElementById('prevBtn').disabled = pos===0;
+  const nextBtn=document.getElementById('nextBtn');
+  if(pos===total-1){ nextBtn.textContent='完成 ✓'; }
+  else nextBtn.textContent='下一题 →';
+}
+
+/* ===== 渲染当前题 ===== */
+function renderQuestion(){
+  const {q,idx}=list[pos];
+  const slot=document.getElementById('cardSlot');
+  const tagText={basic:'基础·字符量词',extract:'提取',mask:'脱敏',mcq:'选择题'}[q.cat];
+
+  const card=document.createElement('div');
+  card.className='card'+(solved[idx]?' solved':'');
+  let inner=`
     <div class="card-head">
       <span class="qnum">Q${String(idx+1).padStart(2,'0')}</span>
       <span class="tag ${q.cat}">${tagText}</span>
@@ -655,26 +643,20 @@ QUIZZES.forEach((q, idx)=>{
       ${q.task?`<div class="hint-task">${q.task}</div>`:''}
   `;
 
-  if(q.type === undefined && q.options){ q.type='mcq'; }
-
-  if(q.cat==='mcq' || q.options){
-    // 选择题
-    if(q.code){
-      inner += `<pre class="code">${q.code}</pre>`;
-    }
-    inner += `<div class="opts">`;
+  const isMcq=(q.cat==='mcq'||q.options);
+  if(isMcq){
+    if(q.code) inner+=`<pre class="code">${q.code}</pre>`;
+    inner+=`<div class="opts">`;
     q.options.forEach((opt,i)=>{
-      const key = String.fromCharCode(65+i);
-      inner += `<div class="opt" data-opt="${i}"><span class="key">${key}</span><code>${esc(opt)}</code></div>`;
+      inner+=`<div class="opt" data-opt="${i}"><span class="key">${String.fromCharCode(65+i)}</span><code>${esc(opt)}</code></div>`;
     });
-    inner += `</div>`;
-  } else {
-    // 写正则题
-    inner += `
+    inner+=`</div>`;
+  }else{
+    const saved=userInput[idx]||'';
+    inner+=`
       <div class="answer-row">
-        <div class="re-input" data-reinput>
-          <span class="slash">/</span>
-          <input type="text" placeholder="在这里写正则…" autocomplete="off" autocapitalize="off" spellcheck="false" data-input>
+        <div class="re-input" data-reinput><span class="slash">/</span>
+          <input type="text" placeholder="在这里写正则…" autocomplete="off" autocapitalize="off" spellcheck="false" data-input value="${esc(saved).replace(/"/g,'&quot;')}">
           <span class="slash">/</span><span class="flags">g</span>
         </div>
         <button class="btn-check" data-check>验证</button>
@@ -682,177 +664,149 @@ QUIZZES.forEach((q, idx)=>{
       <div class="mini-actions">
         <button class="btn-ghost" data-hint>💡 提示</button>
         <button class="btn-ghost" data-show>看答案</button>
-      </div>
-    `;
+      </div>`;
   }
+  inner+=`<div class="fb" data-fb></div></div>`;
+  card.innerHTML=inner;
+  slot.innerHTML='';
+  slot.appendChild(card);
 
-  inner += `<div class="fb" data-fb></div></div>`;
-  card.innerHTML = inner;
-  container.appendChild(card);
+  if(isMcq) bindMcq(card,q,idx);
+  else bindWrite(card,q,idx);
+}
 
-  /* ---- 绑定事件 ---- */
-  if(q.cat==='mcq' || q.options){
-    const opts = card.querySelectorAll('.opt');
-    opts.forEach(o=>{
-      o.addEventListener('click', ()=>{
-        if(card.classList.contains('locked-mcq')) return;
-        const pick = +o.dataset.opt;
-        const correct = q.answer;
-        opts.forEach((oo,i)=>{
-          oo.classList.add('locked');
-          if(i===correct) oo.classList.add('correct');
-        });
-        const fb = card.querySelector('[data-fb]');
-        if(pick===correct){
-          card.classList.add('locked-mcq');
-          markSolved(idx, card);
-          fb.className='fb show pass';
-          fb.innerHTML = `<div class="fb-title">✓ 正确</div><div class="explain">${q.explain}</div>`;
-        }else{
-          o.classList.add('wrong');
-          fb.className='fb show fail';
-          fb.innerHTML = `<div class="fb-title">✗ 再想想</div><div class="explain">你选了 ${String.fromCharCode(65+pick)}，正确答案是 ${String.fromCharCode(65+correct)}。<br>${q.explain}</div>`;
-          // 允许再点（但答案已高亮），保持未通关直到选对
-          card.classList.add('locked-mcq');
-        }
-      });
-    });
-  } else {
-    const input = card.querySelector('[data-input]');
-    const reBox = card.querySelector('[data-reinput]');
-    const fb = card.querySelector('[data-fb]');
-
-    const runCheck = ()=>{
-      const pat = input.value.trim();
-      if(!pat){ shake(reBox); return; }
-      let re;
-      try{ re = new RegExp(pat, q.sub? 'g':'g'); }
-      catch(e){
-        reBox.classList.remove('ok'); reBox.classList.add('bad');
-        fb.className='fb show fail';
-        fb.innerHTML=`<div class="fb-title">✗ 正则语法错误</div><div class="explain">${esc(e.message)}</div>`;
-        return;
-      }
-      // 逐条跑测试用例
-      let allPass = true;
-      const lines = [];
-      q.tests.forEach(t=>{
-        const want = t.want;
-        let got, ok;
-        if(want.find){
-          const gre = new RegExp(pat,'g');
-          got = t.text.match(gre) || [];
-          ok = arrEq(got, want.find);
-          lines.push(caseLine(ok, t.text, JSON.stringify(got), JSON.stringify(want.find)));
-        } else if(want.groups){
-          const sre = new RegExp(pat);
-          const m = t.text.match(sre);
-          got = m ? m.slice(1) : null;
-          ok = m && arrEq(got, want.groups);
-          lines.push(caseLine(ok, t.text, got?JSON.stringify(got):'无匹配', JSON.stringify(want.groups)));
-        } else if(want.sub){
-          const sre = new RegExp(pat,'g');
-          got = t.text.replace(sre, want.repl);
-          ok = got === want.sub;
-          lines.push(caseLine(ok, t.text, JSON.stringify(got), JSON.stringify(want.sub)));
-        }
-        if(!ok) allPass=false;
-      });
-
-      if(allPass){
-        reBox.classList.remove('bad'); reBox.classList.add('ok');
-        markSolved(idx, card);
+/* ===== 选择题绑定 ===== */
+function bindMcq(card,q,idx){
+  const opts=card.querySelectorAll('.opt');
+  const fb=card.querySelector('[data-fb]');
+  const reveal=()=>{
+    opts.forEach((oo,i)=>{oo.classList.add('locked'); if(i===q.answer)oo.classList.add('correct');});
+  };
+  // 翻回已答过的题：还原状态
+  if(mcqPicked[idx]!==undefined){
+    reveal();
+    const pick=mcqPicked[idx];
+    if(pick===q.answer){fb.className='fb show pass';fb.innerHTML=`<div class="fb-title">✓ 正确</div><div class="explain">${q.explain}</div>`;}
+    else{opts[pick].classList.add('wrong');fb.className='fb show fail';fb.innerHTML=`<div class="fb-title">✗ 再想想</div><div class="explain">你选了 ${String.fromCharCode(65+pick)}，正确答案是 ${String.fromCharCode(65+q.answer)}。<br>${q.explain}</div>`;}
+  }
+  opts.forEach(o=>{
+    o.onclick=()=>{
+      if(mcqPicked[idx]!==undefined) return;
+      const pick=+o.dataset.opt;
+      mcqPicked[idx]=pick;
+      reveal();
+      if(pick===q.answer){
+        markSolved(idx,card);
         fb.className='fb show pass';
-        fb.innerHTML = `<div class="fb-title">✓ 全部通过</div>
-          <div class="cases">${lines.join('<br>')}</div>
-          <div class="explain">${q.explain}</div>`;
+        fb.innerHTML=`<div class="fb-title">✓ 正确</div><div class="explain">${q.explain}</div>`;
       }else{
-        reBox.classList.remove('ok'); reBox.classList.add('bad');
+        o.classList.add('wrong');
         fb.className='fb show fail';
-        fb.innerHTML = `<div class="fb-title">✗ 还没全对</div>
-          <div class="cases">${lines.join('<br>')}</div>
-          <div class="explain" style="color:var(--ink-faint)">逐条看上面：左边是你的结果，→ 后是期望。卡住可点「提示」或「看答案」。</div>`;
+        fb.innerHTML=`<div class="fb-title">✗ 再想想</div><div class="explain">你选了 ${String.fromCharCode(65+pick)}，正确答案是 ${String.fromCharCode(65+q.answer)}。<br>${q.explain}</div>`;
       }
     };
-
-    card.querySelector('[data-check]').addEventListener('click', runCheck);
-    input.addEventListener('keydown', e=>{ if(e.key==='Enter') runCheck(); });
-
-    card.querySelector('[data-hint]').addEventListener('click', ()=>{
-      fb.className='fb show';
-      fb.style.background='var(--panel-2)';
-      fb.style.border='1px solid var(--line)';
-      const sampleTxt = q.tests.map(t=>`<span style="color:var(--ink-faint)">输入</span> ${esc(t.text)} <span style="color:var(--ink-faint)">→ 期望</span> ${esc(JSON.stringify(t.want.find||t.want.groups||t.want.sub))}`).join('<br>');
-      fb.innerHTML = `<div class="fb-title" style="color:var(--amber)">💡 提示</div>
-        <div class="explain">${q.task||'拆解题目要求，对照下面的样例输入/期望逐步构造。'}</div>
-        <div class="cases" style="margin-top:10px">${sampleTxt}</div>`;
-    });
-
-    card.querySelector('[data-show]').addEventListener('click', ()=>{
-      input.value = q.answer;
-      reBox.classList.remove('bad'); reBox.classList.add('ok');
-      const replInfo = q.sub ? `<div style="margin-top:8px;color:var(--ink-dim);font-size:13px">替换串：<code>${esc(q.sub.show||q.sub.repl)}</code></div>` : '';
-      fb.className='fb show';
-      fb.style.background='var(--panel-2)';
-      fb.style.border='1px solid var(--mint-dim)';
-      fb.innerHTML = `<div class="reveal"><span class="lbl">参考答案</span><code>${esc(q.answer)}</code></div>
-        ${replInfo}
-        <div class="explain" style="margin-top:10px">${q.explain}</div>
-        <div class="explain" style="color:var(--ink-faint);border:none;padding-top:6px">已填入答案，点「验证」可看到它跑通。自己理解后建议清空重打一遍。</div>`;
-      // 看答案不算通关，鼓励自己打一遍
-    });
-  }
-});
-
-function caseLine(ok, inp, got, want){
-  const cls = ok?'c-ok':'c-no';
-  const sign = ok?'✓':'✗';
-  return `<span class="${cls}">${sign}</span> "${esc(inp)}" → <span class="${cls}">${esc(got)}</span> <span style="color:var(--ink-faint)">期望 ${esc(want)}</span>`;
-}
-
-function shake(el){
-  el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200});
-}
-
-function markSolved(idx, card){
-  if(!state[idx]){
-    state[idx]='solved';
-    card.classList.add('solved');
-    updateScore();
-  }
-}
-
-function updateScore(){
-  const total = QUIZZES.length;
-  const solved = Object.keys(state).length;
-  document.getElementById('solved').textContent = solved;
-  document.getElementById('total').textContent = total;
-  document.getElementById('fill').style.width = (solved/total*100)+'%';
-  document.getElementById('doneBanner').classList.toggle('show', solved===total);
-}
-
-/* ---- 筛选 ---- */
-document.getElementById('filters').addEventListener('click', e=>{
-  const chip = e.target.closest('.chip');
-  if(!chip) return;
-  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
-  chip.classList.add('on');
-  filter = chip.dataset.f;
-  applyFilter();
-});
-function applyFilter(){
-  document.querySelectorAll('.card').forEach(card=>{
-    const idx = +card.dataset.idx;
-    let show = true;
-    if(filter==='all') show=true;
-    else if(filter==='unsolved') show = !state[idx];
-    else show = card.dataset.cat===filter;
-    card.style.display = show?'':'none';
   });
 }
 
-document.getElementById('total').textContent = QUIZZES.length;
-updateScore();
+/* ===== 写正则题绑定 ===== */
+function bindWrite(card,q,idx){
+  const input=card.querySelector('[data-input]');
+  const reBox=card.querySelector('[data-reinput]');
+  const fb=card.querySelector('[data-fb]');
+
+  input.oninput=()=>{ userInput[idx]=input.value; };
+
+  const runCheck=()=>{
+    const pat=input.value.trim();
+    if(!pat){ reBox.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200}); return; }
+    try{ new RegExp(pat,'g'); }
+    catch(e){ reBox.classList.remove('ok');reBox.classList.add('bad');fb.className='fb show fail';fb.innerHTML=`<div class="fb-title">✗ 正则语法错误</div><div class="explain">${esc(e.message)}</div>`;return; }
+    let allPass=true; const lines=[];
+    q.tests.forEach(t=>{
+      const w=t.want; let got,ok;
+      if(w.find){const g=t.text.match(new RegExp(pat,'g'))||[];got=g;ok=arrEq(got,w.find);lines.push(caseLine(ok,t.text,JSON.stringify(got),JSON.stringify(w.find)));}
+      else if(w.groups){const m=t.text.match(new RegExp(pat));got=m?m.slice(1):null;ok=!!m&&arrEq(got,w.groups);lines.push(caseLine(ok,t.text,got?JSON.stringify(got):'无匹配',JSON.stringify(w.groups)));}
+      else if(w.sub){got=t.text.replace(new RegExp(pat,'g'),w.repl);ok=got===w.sub;lines.push(caseLine(ok,t.text,JSON.stringify(got),JSON.stringify(w.sub)));}
+      if(!ok)allPass=false;
+    });
+    if(allPass){
+      reBox.classList.remove('bad');reBox.classList.add('ok');
+      markSolved(idx,card);
+      fb.className='fb show pass';
+      fb.innerHTML=`<div class="fb-title">✓ 全部通过</div><div class="cases">${lines.join('<br>')}</div><div class="explain">${q.explain}</div>`;
+    }else{
+      reBox.classList.remove('ok');reBox.classList.add('bad');
+      fb.className='fb show fail';
+      fb.innerHTML=`<div class="fb-title">✗ 还没全对</div><div class="cases">${lines.join('<br>')}</div><div class="explain" style="color:var(--ink-faint)">左边是你的结果，→ 后是期望。卡住可点提示或看答案。</div>`;
+    }
+  };
+  card.querySelector('[data-check]').onclick=runCheck;
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')runCheck();});
+
+  card.querySelector('[data-hint]').onclick=()=>{
+    fb.className='fb show';fb.style.background='var(--panel-2)';fb.style.border='1px solid var(--line)';
+    const samp=q.tests.map(t=>`<span style="color:var(--ink-faint)">输入</span> ${esc(t.text)} <span style="color:var(--ink-faint)">→ 期望</span> ${esc(JSON.stringify(t.want.find||t.want.groups||t.want.sub))}`).join('<br>');
+    fb.innerHTML=`<div class="fb-title" style="color:var(--amber)">💡 提示</div><div class="explain">${q.task||'拆解要求，对照样例逐步构造。'}</div><div class="cases" style="margin-top:10px">${samp}</div>`;
+  };
+  card.querySelector('[data-show]').onclick=()=>{
+    input.value=q.answer; userInput[idx]=q.answer;
+    reBox.classList.remove('bad');reBox.classList.add('ok');
+    const replInfo=q.sub?`<div style="margin-top:8px;color:var(--ink-dim);font-size:13px">替换串：<code>${esc(q.sub.show||q.sub.repl)}</code></div>`:'';
+    fb.className='fb show';fb.style.background='var(--panel-2)';fb.style.border='1px solid var(--mint-dim)';
+    fb.innerHTML=`<div class="reveal"><span class="lbl">参考答案</span><code>${esc(q.answer)}</code></div>${replInfo}<div class="explain" style="margin-top:10px">${q.explain}</div><div class="explain" style="color:var(--ink-faint);border:none;padding-top:6px">已填入，点验证可看它跑通。建议清空再自己打一遍。</div>`;
+  };
+}
+
+function caseLine(ok,inp,got,want){const c=ok?'c-ok':'c-no',s=ok?'✓':'✗';return `<span class="${c}">${s}</span> "${esc(inp)}" → <span class="${c}">${esc(got)}</span> <span style="color:var(--ink-faint)">期望 ${esc(want)}</span>`;}
+
+function markSolved(idx,card){
+  if(!solved[idx]){ solved[idx]=true; if(card)card.classList.add('solved'); updateProgress(); checkDone(); }
+}
+
+function checkDone(){
+  const total=list.length, done=list.filter(it=>solved[it.idx]).length;
+  if(done===total){ document.getElementById('doneBanner').classList.add('show'); }
+}
+
+/* ===== 翻页 ===== */
+function go(delta){
+  const total=list.length;
+  if(pos===total-1 && delta>0){ // 在最后一题点"完成"
+    document.getElementById('doneBanner').classList.add('show');
+    document.getElementById('cardSlot').style.display='none';
+    document.getElementById('doneBanner').scrollIntoView({behavior:'smooth'});
+    return;
+  }
+  const np=pos+delta;
+  if(np<0||np>=total)return;
+  pos=np;
+  document.getElementById('cardSlot').style.display='';
+  document.getElementById('doneBanner').classList.remove('show');
+  updateProgress();
+  renderQuestion();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== 事件 ===== */
+document.getElementById('backBtn').onclick=goHome;
+document.getElementById('prevBtn').onclick=()=>go(-1);
+document.getElementById('nextBtn').onclick=()=>go(1);
+document.getElementById('againBtn').onclick=()=>{
+  list.forEach(it=>{ delete solved[it.idx]; delete userInput[it.idx]; delete mcqPicked[it.idx]; });
+  pos=0;
+  document.getElementById('doneBanner').classList.remove('show');
+  document.getElementById('cardSlot').style.display='';
+  updateProgress(); renderQuestion(); window.scrollTo(0,0);
+};
+// 键盘左右翻页（桌面）
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('quiz').classList.contains('active'))return;
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowLeft')go(-1);
+  if(e.key==='ArrowRight')go(1);
+});
+
+renderHome();
 </script>
 </body>
 </html>
